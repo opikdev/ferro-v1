@@ -1,0 +1,12 @@
+import { z } from "zod";
+
+import { DaemonInstanceId } from "./ids.ts";
+
+export const Health = z.object({
+  instanceId: DaemonInstanceId,
+  daemonVersion: z.string(),
+  pid: z.number().int().positive(),
+  startedAt: z.iso.datetime(),
+  uptimeMs: z.number().nonnegative(),
+});
+export type Health = z.infer<typeof Health>;

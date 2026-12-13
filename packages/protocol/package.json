@@ -1,0 +1,22 @@
+{
+  "name": "@ferro/protocol",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./events": "./src/events.ts",
+    "./health": "./src/health.ts",
+    "./ids": "./src/ids.ts",
+    "./methods": "./src/methods.ts",
+    "./version": "./src/version.ts",
+    "./wire": "./src/wire.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}
