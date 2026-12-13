@@ -135,7 +135,9 @@ export function createDaemonClient(
 
   const armStallTimer = () => {
     clearTimeout(stallTimer);
-    stallTimer = setTimeout(() => socket?.close(), STALL_AFTER_MS);
+    stallTimer = setTimeout(() => {
+      if (socket) abandon(socket);
+    }, STALL_AFTER_MS);
   };
 
   const onWelcome = (welcome: Welcome) => {
@@ -188,6 +190,19 @@ export function createDaemonClient(
     retryTimer = setTimeout(connect, delay);
   };
 
+  /**
+   * Drops a socket now rather than on its close event: closing waits for the daemon to answer,
+   * and a frozen daemon never does.
+   */
+  function abandon(current: SocketLike) {
+    if (socket !== current) return;
+    socket = undefined;
+    clearTimeout(stallTimer);
+    failPending();
+    current.close();
+    scheduleReconnect();
+  }
+
   function connect() {
     clearTimeout(retryTimer);
     if (closed || connection.status !== "ready") return;
@@ -205,13 +220,7 @@ export function createDaemonClient(
         );
       },
       onMessage,
-      onClose: () => {
-        if (socket !== current) return;
-        socket = undefined;
-        clearTimeout(stallTimer);
-        failPending();
-        scheduleReconnect();
-      },
+      onClose: () => abandon(current),
     });
     socket = current;
   }

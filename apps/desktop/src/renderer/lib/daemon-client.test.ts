@@ -23,6 +23,8 @@ const READY: DaemonConnection = { status: "ready", url: "ws://127.0.0.1:1/rpc", 
 
 interface FakeSocket {
   url: string;
+  /** A frozen daemon: closing never completes, so no close event arrives. */
+  frozen: boolean;
   handlers: SocketHandlers;
   sent: unknown[];
   closed: boolean;
@@ -51,6 +53,7 @@ function start(initial: DaemonConnection = READY) {
         handlers,
         sent: [],
         closed: false,
+        frozen: false,
         receive: (message) => handlers.onMessage(JSON.stringify(message)),
         drop: () => handlers.onClose(),
       };
@@ -60,7 +63,7 @@ function start(initial: DaemonConnection = READY) {
         send: (data) => socket.sent.push(JSON.parse(data)),
         close: () => {
           socket.closed = true;
-          handlers.onClose();
+          if (!socket.frozen) handlers.onClose();
         },
       };
     },
@@ -166,11 +169,13 @@ describe("daemon client", () => {
     expect(client.status.state).toBe("connected");
   });
 
-  it("drops a socket that stops sending heartbeats", async () => {
+  it("drops a socket that stops sending heartbeats, even if it never finishes closing", async () => {
     start();
     await connected();
+    lastSocket().frozen = true;
     await vi.advanceTimersByTimeAsync(HEARTBEAT_INTERVAL_MS * 3);
     expect(sockets[0]?.closed).toBe(true);
+    expect(client.status).toEqual({ state: "reconnecting", attempt: 1 });
   });
 
   it("shows why the daemon is unavailable", async () => {
