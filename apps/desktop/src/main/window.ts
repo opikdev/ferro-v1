@@ -1,4 +1,4 @@
-import { BrowserWindow } from "electron";
+import { BrowserWindow, nativeTheme } from "electron";
 
 import { Channel } from "../shared/channels.ts";
 import { loadWindowState, trackWindowState } from "./window-state.ts";
@@ -6,7 +6,8 @@ import { loadWindowState, trackWindowState } from "./window-state.ts";
 const MIN_SIZE = { width: 720, height: 480 };
 /** Lines the traffic lights up with the title bar row in the design. */
 const TRAFFIC_LIGHTS = { x: 16, y: 16 };
-const BACKGROUND_DARK = "#0c0c0b";
+/** Matches the theme's background, so the window never flashes the wrong colour on open. */
+const BACKGROUND = { dark: "#0c0c0b", light: "#fbfbf9" };
 
 interface WindowOptions {
   home: string;
@@ -23,7 +24,7 @@ export function createMainWindow({ home, preloadPath, entryUrl }: WindowOptions)
     show: false,
     titleBarStyle: "hiddenInset",
     trafficLightPosition: TRAFFIC_LIGHTS,
-    backgroundColor: BACKGROUND_DARK,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? BACKGROUND.dark : BACKGROUND.light,
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

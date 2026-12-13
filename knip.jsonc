@@ -7,4 +7,8 @@
       "ignoreDependencies": ["node-pty"],
     },
   },
+  "ignoreIssues": {
+    // shadcn components stay as generated, including the parts we don't use yet.
+    "apps/desktop/src/renderer/components/ui/**": ["exports", "types"],
+  },
 }

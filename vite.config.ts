@@ -14,6 +14,10 @@ export default defineConfig({
     printWidth: 100,
     ignorePatterns: GENERATED,
     sortImports: {},
+    sortTailwindcss: {
+      stylesheet: "apps/desktop/src/renderer/styles/globals.css",
+      functions: ["cn", "cva"],
+    },
     sortPackageJson: {},
   },
   lint: {
@@ -43,11 +47,14 @@ export default defineConfig({
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" },
       ],
       "import/no-cycle": "error",
+      "import/no-unassigned-import": ["warn", { allow: ["**/*.css"] }],
       "import/no-default-export": "off",
       "typescript/consistent-type-imports": "error",
       "typescript/no-floating-promises": "error",
       "typescript/no-misused-promises": "error",
       "typescript/switch-exhaustiveness-check": "error",
+      // TypeScript's noImplicitReturns covers this and understands exhaustive switches.
+      "typescript/consistent-return": "off",
       // The automatic JSX runtime needs no React import.
       "react/react-in-jsx-scope": "off",
       // Meant for window.postMessage; Electron's MessagePorts take no target origin.

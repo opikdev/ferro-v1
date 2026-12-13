@@ -104,6 +104,21 @@ describe("daemon client", () => {
     expect(client.status).toEqual({ state: "connected", health });
   });
 
+  it("keeps the status's health current from pushed health events", async () => {
+    start();
+    await connected();
+    const statuses: unknown[] = [];
+    client.onStatus((status) => statuses.push(status));
+    const failed = { ...health, terminals: "failed" as const };
+    lastSocket().receive({
+      type: "event",
+      seq: 1,
+      event: { type: "daemon.health", health: failed },
+    });
+    expect(client.status).toEqual({ state: "connected", health: failed });
+    expect(statuses).toEqual([{ state: "connected", health: failed }]);
+  });
+
   it("resolves a request with its validated result and rejects an invalid one", async () => {
     start();
     await connected();

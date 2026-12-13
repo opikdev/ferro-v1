@@ -77,6 +77,7 @@ async function start(options: StartDaemon) {
     ? "ready"
     : "failed";
   log.info("terminals checked", { terminals });
+  server.publish({ type: "daemon.health", health: health() });
 }
 
 async function stop(reason: string) {
