@@ -22,16 +22,8 @@ export default defineConfig({
   },
   lint: {
     ignorePatterns: GENERATED,
-    plugins: [
-      "eslint",
-      "oxc",
-      "typescript",
-      "unicorn",
-      "import",
-      "react",
-      "react-perf",
-      "jsx-a11y",
-    ],
+    // No react-perf: the React Compiler memoizes callbacks and objects, which is all it asks for.
+    plugins: ["eslint", "oxc", "typescript", "unicorn", "import", "react", "jsx-a11y"],
     categories: {
       correctness: "error",
       suspicious: "warn",
