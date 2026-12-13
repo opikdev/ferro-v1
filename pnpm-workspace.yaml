@@ -8,9 +8,11 @@ pmOnFail: ignore
 
 catalog:
   "@types/node": 24.19.5
+  "@types/ws": 8.18.2
   knip: 6.55.0
   typescript: 7.0.2
   vite-plus: 1.10.0
+  ws: 8.23.2
   zod: 4.6.7
 
 # Dependencies that import vite or vitest directly must get the copies Vite+ bundles.

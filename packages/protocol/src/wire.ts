@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { Seq, SequencedEvent } from "./events.ts";
 import { Health } from "./health.ts";
-import { RequestId } from "./ids.ts";
+import { DaemonInstanceId, RequestId } from "./ids.ts";
 import { MethodName } from "./methods.ts";
 
 export const ErrorCode = z.enum([
@@ -23,8 +23,10 @@ export const Hello = z.object({
   type: z.literal("hello"),
   protocolVersion: z.number().int(),
   token: z.string().min(1),
-  /** Last event the client saw; the daemon replays from there or asks for a snapshot. */
-  afterSeq: z.number().int().nonnegative().optional(),
+  /** Where the client left off; the daemon replays from there or asks for a snapshot. */
+  resume: z
+    .object({ instanceId: DaemonInstanceId, afterSeq: z.number().int().nonnegative() })
+    .optional(),
 });
 export type Hello = z.infer<typeof Hello>;
 
@@ -64,13 +66,20 @@ export type Response = z.infer<typeof Response>;
 export const EventMessage = SequencedEvent.extend({ type: z.literal("event"), seq: Seq });
 export type EventMessage = z.infer<typeof EventMessage>;
 
-export const ServerMessage = z.union([Welcome, Response, EventMessage]);
+/**
+ * A browser WebSocket can't see protocol pings, so the daemon sends this to let the client detect a
+ * half-open connection. It is not an event: it has no sequence number and is never replayed.
+ */
+export const HEARTBEAT_INTERVAL_MS = 10_000;
+export const Heartbeat = z.object({ type: z.literal("heartbeat") });
+
+export const ServerMessage = z.union([Welcome, Response, EventMessage, Heartbeat]);
 export type ServerMessage = z.infer<typeof ServerMessage>;
 
 /** WebSocket close codes in the private 4000–4999 range. */
 export const CloseCode = {
+  badMessage: 4000,
   unauthorized: 4001,
   versionMismatch: 4002,
   helloTimeout: 4003,
-  replaced: 4004,
 } as const;

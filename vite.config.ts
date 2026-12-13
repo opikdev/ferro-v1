@@ -48,6 +48,8 @@ export default defineConfig({
       "typescript/no-floating-promises": "error",
       "typescript/no-misused-promises": "error",
       "typescript/switch-exhaustiveness-check": "error",
+      // Meant for window.postMessage; Electron's MessagePorts take no target origin.
+      "unicorn/require-post-message-target-origin": "off",
     },
   },
   staged: {

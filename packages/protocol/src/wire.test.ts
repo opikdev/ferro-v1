@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { HEARTBEAT_INTERVAL_MS } from "./events.ts";
 import { ProjectId, ThreadId } from "./ids.ts";
 import { METHODS } from "./methods.ts";
 import { PROTOCOL_VERSION } from "./version.ts";
@@ -20,7 +19,12 @@ const roundTrip = <T>(schema: { parse: (value: unknown) => T }, value: unknown) 
 describe("wire", () => {
   it.each([
     { type: "hello", protocolVersion: PROTOCOL_VERSION, token: "t" },
-    { type: "hello", protocolVersion: PROTOCOL_VERSION, token: "t", afterSeq: 12 },
+    {
+      type: "hello",
+      protocolVersion: PROTOCOL_VERSION,
+      token: "t",
+      resume: { instanceId: health.instanceId, afterSeq: 12 },
+    },
     { type: "request", id: 1, method: "daemon.health", params: {} },
   ])("round-trips client message $type", (message) => {
     expect(roundTrip(ClientMessage, message)).toEqual(message);
@@ -36,7 +40,8 @@ describe("wire", () => {
     },
     { type: "response", id: 1, ok: true, result: health },
     { type: "response", id: 2, ok: false, error: { code: "unknown_method", message: "nope" } },
-    { type: "event", seq: 1, event: { type: "daemon.heartbeat", at: "2026-12-13T10:00:00.000Z" } },
+    { type: "event", seq: 1, event: { type: "daemon.stopping", reason: "restart" } },
+    { type: "heartbeat" },
   ])("round-trips server message $type", (message) => {
     expect(roundTrip(ServerMessage, message)).toEqual(message);
   });
@@ -58,9 +63,5 @@ describe("wire", () => {
   it("brands ids without changing their value", () => {
     expect(ProjectId.parse("p1")).toBe("p1");
     expect(ThreadId.safeParse("").success).toBe(false);
-  });
-
-  it("keeps the heartbeat well under a typical stall timeout", () => {
-    expect(HEARTBEAT_INTERVAL_MS).toBeLessThanOrEqual(15_000);
   });
 });

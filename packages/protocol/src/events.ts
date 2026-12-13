@@ -1,13 +1,8 @@
 import { z } from "zod";
 
-/**
- * A browser WebSocket can't see protocol pings, so the daemon sends this one to let the client
- * detect a half-open connection.
- */
-export const HEARTBEAT_INTERVAL_MS = 10_000;
-
 export const DaemonEvent = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("daemon.heartbeat"), at: z.iso.datetime() }),
+  /** Sent before the daemon closes connections, so the UI shows a restart, not a failure. */
+  z.object({ type: z.literal("daemon.stopping"), reason: z.enum(["shutdown", "restart"]) }),
 ]);
 export type DaemonEvent = z.infer<typeof DaemonEvent>;
 

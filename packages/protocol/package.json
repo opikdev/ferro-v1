@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./control": "./src/control.ts",
     "./events": "./src/events.ts",
     "./health": "./src/health.ts",
     "./ids": "./src/ids.ts",
