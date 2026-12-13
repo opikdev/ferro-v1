@@ -1,0 +1,24 @@
+{
+  "name": "@ferro/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Ferro",
+  "type": "module",
+  "main": "dist-electron/main.mjs",
+  "scripts": {
+    "build": "vp build && vp pack",
+    "dev": "node scripts/dev.ts",
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "node-pty": "catalog:"
+  },
+  "devDependencies": {
+    "@ferro/daemon": "workspace:*",
+    "@ferro/protocol": "workspace:*",
+    "@types/node": "catalog:",
+    "electron": "catalog:",
+    "vite-plus": "catalog:",
+    "zod": "catalog:"
+  }
+}

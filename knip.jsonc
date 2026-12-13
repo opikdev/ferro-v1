@@ -1,0 +1,10 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "apps/desktop": {
+      "entry": ["scripts/*.ts"],
+      // The bundled daemon loads it at runtime; electron-builder ships it unpacked.
+      "ignoreDependencies": ["node-pty"],
+    },
+  },
+}

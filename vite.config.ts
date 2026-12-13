@@ -56,6 +56,6 @@ export default defineConfig({
     // In order, so lint reads the formatted file.
     "*": ["vp fmt --no-error-on-unmatched-pattern", "vp lint --no-error-on-unmatched-pattern"],
     // knip reads the whole repo, so it takes no file list.
-    "{*.{ts,tsx,mts,cts,js,mjs},package.json,knip.json}": () => "knip",
+    "{*.{ts,tsx,mts,cts,js,mjs},package.json,knip.jsonc}": () => "knip",
   },
 });

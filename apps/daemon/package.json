@@ -2,6 +2,10 @@
   "name": "@ferro/daemon",
   "private": true,
   "type": "module",
+  "exports": {
+    "./file-sink": "./src/state/file-sink.ts",
+    "./log": "./src/log.ts"
+  },
   "scripts": {
     "postinstall": "node scripts/fix-node-pty.ts",
     "test": "vp test run"

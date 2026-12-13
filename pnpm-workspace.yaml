@@ -13,6 +13,7 @@ allowBuilds:
 catalog:
   "@types/node": 24.19.5
   "@types/ws": 8.18.2
+  electron: 45.7.0
   knip: 6.55.0
   node-pty: 1.1.0
   typescript: 7.0.2

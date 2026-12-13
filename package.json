@@ -8,7 +8,8 @@
     "check": "vp check --deny-warnings && knip",
     "fmt": "vp fmt",
     "lint": "vp lint",
-    "knip": "knip"
+    "knip": "knip",
+    "dev": "pnpm --filter @ferro/desktop dev"
   },
   "devDependencies": {
     "@types/node": "catalog:",
