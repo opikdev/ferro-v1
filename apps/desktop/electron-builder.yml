@@ -1,0 +1,45 @@
+appId: dev.opik.ferro
+productName: Ferro
+copyright: Copyright © 2026 opik
+directories:
+  output: release
+  buildResources: build
+files:
+  - package.json
+  - dist-electron/**
+  - dist/renderer/**
+  - "!**/*.map"
+  # node-pty's build inputs and other platforms' binaries; only lib and darwin prebuilds run.
+  - "!node_modules/node-addon-api/**"
+  - "!node_modules/node-pty/{src,deps,scripts}/**"
+  - "!node_modules/node-pty/prebuilds/win32-*/**"
+# node-pty is the one runtime dependency; it ships prebuilt N-API binaries, so nothing rebuilds.
+npmRebuild: false
+asarUnpack:
+  # Native code and the spawn helper must be real files on disk.
+  - node_modules/node-pty/**
+mac:
+  category: public.app-category.developer-tools
+  icon: build/icon.png
+  minimumSystemVersion: "13.0"
+  hardenedRuntime: true
+  target:
+    - target: dmg
+      arch: universal
+  # Prebuilds for both architectures are in every slice, so the merge keeps one copy.
+  x64ArchFiles: "**/node_modules/node-pty/prebuilds/darwin-*/**"
+  # Unsigned unless CSC_LINK or CSC_NAME is set; notarizes when APPLE_* credentials are set.
+  notarize: true
+dmg:
+  writeUpdateInfo: false
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+  # Flipping fuses breaks Electron's ad-hoc signature; Apple silicon won't launch without one.
+  resetAdHocDarwinSignature: true
+publish: null

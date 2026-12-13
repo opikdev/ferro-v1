@@ -12,7 +12,8 @@
     "dev": "pnpm --filter @ferro/desktop dev",
     "dev:mock": "pnpm --filter @ferro/desktop dev:mock",
     "test": "pnpm --recursive test",
-    "test:e2e": "pnpm --filter @ferro/desktop test:e2e"
+    "test:e2e": "pnpm --filter @ferro/desktop test:e2e",
+    "package": "pnpm --filter @ferro/desktop package"
   },
   "devDependencies": {
     "@types/node": "catalog:",
