@@ -14,7 +14,7 @@ export function DaemonProvider({
   return <DaemonContext value={client}>{children}</DaemonContext>;
 }
 
-function useDaemon(): DaemonClient {
+export function useDaemon(): DaemonClient {
   const client = use(DaemonContext);
   if (!client) throw new Error("useDaemon needs a DaemonProvider");
   return client;

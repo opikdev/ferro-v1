@@ -60,15 +60,13 @@ function HealthRows({ health }: { health: Health }) {
   );
 }
 
-/** Phase 0's only screen: proof that the window, preload and daemon are wired end to end. */
+/** Proof that the window, preload and daemon are wired end to end, until First run replaces it. */
 export function StatusScreen({ status }: { status: ClientStatus }) {
   return (
     <Card className="w-80">
       <CardHeader>
         <CardTitle className="text-base">Ferro</CardTitle>
-        <CardDescription>
-          {status.state === "unavailable" ? status.reason : "Daemon connection"}
-        </CardDescription>
+        <CardDescription>Daemon connection</CardDescription>
       </CardHeader>
       <CardContent>
         <dl className="divide-y divide-border">

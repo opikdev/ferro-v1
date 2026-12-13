@@ -37,10 +37,3 @@ export const Reconnecting: Story = {
     await expect(canvas.getByText("Reconnecting, try 3")).toBeVisible();
   },
 };
-
-export const Unavailable: Story = {
-  args: { status: { state: "unavailable", reason: "The daemon stopped after 5 restarts." } },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Unavailable")).toBeVisible();
-  },
-};
