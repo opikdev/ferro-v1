@@ -1,10 +1,13 @@
 import { fork, spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { DaemonMessage } from "@ferro/protocol/control";
 import { PROTOCOL_VERSION } from "@ferro/protocol/version";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { connect, TEST_ORIGIN } from "./testing/client.ts";
 
@@ -12,6 +15,11 @@ const ENTRY = fileURLToPath(new URL("main.ts", import.meta.url));
 const TOKEN = "k".repeat(43);
 
 let child: ChildProcess | undefined;
+let home: string;
+
+beforeEach(async () => {
+  home = await mkdtemp(join(tmpdir(), "ferro-daemon-"));
+});
 
 function spawnDaemon() {
   child = fork(ENTRY, { stdio: ["ignore", "ignore", "pipe", "ipc"] });
@@ -23,7 +31,7 @@ async function startDaemon() {
   daemon.send({
     type: "start",
     token: TOKEN,
-    home: "/unused",
+    home,
     allowedOrigins: [TEST_ORIGIN],
     version: "0.0.0-test",
   });
@@ -33,9 +41,10 @@ async function startDaemon() {
   return { daemon, port: message.port };
 }
 
-afterEach(() => {
+afterEach(async () => {
   child?.kill("SIGKILL");
   child = undefined;
+  await rm(home, { recursive: true, force: true });
 });
 
 describe("daemon process", () => {
@@ -52,6 +61,17 @@ describe("daemon process", () => {
     expect(await socket.next()).toMatchObject({ event: { type: "daemon.stopping" } });
     expect((await socket.closed).code).toBe(1001);
     expect(await once(daemon, "exit")).toEqual([0, null]);
+  });
+
+  it("keeps a private state folder with a lock and a json log", async () => {
+    const { daemon } = await startDaemon();
+    expect((await stat(home)).mode & 0o777).toBe(0o700);
+    expect(await readFile(join(home, "daemon.lock"), "utf8")).toBe(String(daemon.pid));
+    daemon.send({ type: "shutdown" });
+    await once(daemon, "exit");
+    const lines = (await readFile(join(home, "logs", "daemon.log"), "utf8")).trim().split("\n");
+    expect(lines.map((line) => JSON.parse(line).message)).toContain("started");
+    await expect(stat(join(home, "daemon.lock"))).rejects.toThrow();
   });
 
   it("exits when its parent goes away", async () => {

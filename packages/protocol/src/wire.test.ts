@@ -11,6 +11,7 @@ const health = {
   pid: 4242,
   startedAt: "2026-12-13T10:00:00.000Z",
   uptimeMs: 1200,
+  terminals: "ready",
 };
 
 const roundTrip = <T>(schema: { parse: (value: unknown) => T }, value: unknown) =>

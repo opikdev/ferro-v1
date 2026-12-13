@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/fix-node-pty.ts",
     "test": "vp test run"
   },
   "dependencies": {
     "@ferro/protocol": "workspace:*",
+    "node-pty": "catalog:",
     "ws": "catalog:",
     "zod": "catalog:"
   },

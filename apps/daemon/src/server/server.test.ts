@@ -19,6 +19,7 @@ const health = () => ({
   pid: process.pid,
   startedAt: new Date(0).toISOString(),
   uptimeMs: 1,
+  terminals: "ready" as const,
 });
 
 let server: RpcServer;

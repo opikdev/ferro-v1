@@ -6,10 +6,15 @@ packages:
 runtimeOnFail: ignore
 pmOnFail: ignore
 
+allowBuilds:
+  # Only checks that its bundled prebuild fits; compiles when none does.
+  node-pty: true
+
 catalog:
   "@types/node": 24.19.5
   "@types/ws": 8.18.2
   knip: 6.55.0
+  node-pty: 1.1.0
   typescript: 7.0.2
   vite-plus: 1.10.0
   ws: 8.23.2

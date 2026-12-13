@@ -8,5 +8,7 @@ export const Health = z.object({
   pid: z.number().int().positive(),
   startedAt: z.iso.datetime(),
   uptimeMs: z.number().nonnegative(),
+  /** Whether a pty could be spawned: the first proof that native modules load in this build. */
+  terminals: z.enum(["checking", "ready", "failed"]),
 });
 export type Health = z.infer<typeof Health>;
