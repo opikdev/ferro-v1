@@ -3,8 +3,9 @@
   "workspaces": {
     "apps/desktop": {
       "entry": ["scripts/*.ts"],
-      // The bundled daemon loads it at runtime; electron-builder ships it unpacked.
-      "ignoreDependencies": ["node-pty"],
+      // node-pty: the bundled daemon loads it at runtime; electron-builder ships it unpacked.
+      // TypeScript 6: Storybook's docgen loads it by the name its config gives.
+      "ignoreDependencies": ["node-pty", "@typescript/typescript6"],
     },
   },
   "ignoreIssues": {

@@ -1,10 +1,13 @@
 import { fileURLToPath } from "node:url";
 
 import babel from "@rolldown/plugin-babel";
+import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vite-plus";
 
+const APP_DIR = fileURLToPath(new URL(".", import.meta.url));
 const OUT = "dist-electron";
 const NODE_TARGET = "node24";
 const isElectron = (id: string) => id === "electron" || id.startsWith("electron/");
@@ -29,8 +32,23 @@ export default defineConfig({
   build: { outDir: "../../dist/renderer", emptyOutDir: true },
   test: {
     // The renderer is Vite's root; tests live across main, preload and renderer.
-    root: fileURLToPath(new URL(".", import.meta.url)),
-    include: ["src/**/*.test.ts"],
+    root: APP_DIR,
+    projects: [
+      { extends: true, test: { name: "unit", include: ["src/**/*.test.ts"] } },
+      {
+        extends: true,
+        plugins: [storybookTest({ configDir: `${APP_DIR}/.storybook` })],
+        test: {
+          name: "storybook",
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+    ],
   },
   pack: [
     {
