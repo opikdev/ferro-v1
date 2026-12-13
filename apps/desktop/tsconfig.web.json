@@ -5,7 +5,9 @@
     "lib": ["es2024", "dom", "dom.iterable"],
     "jsx": "react-jsx",
     "types": ["vite-plus/client"],
-    "paths": { "@/*": ["./src/renderer/*"] }
+    "paths": {
+      "@/*": ["./src/renderer/*"]
+    }
   },
-  "include": ["src/renderer", "src/shared"]
+  "include": ["src/renderer", "src/shared", ".storybook"]
 }

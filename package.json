@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "prepare": "vp config --no-agent",
-    "check": "vp check --deny-warnings && knip",
+    "check": "vp check --deny-warnings && knip && pnpm test",
     "fmt": "vp fmt",
     "lint": "vp lint",
     "knip": "knip",
     "dev": "pnpm --filter @ferro/desktop dev",
-    "dev:mock": "pnpm --filter @ferro/desktop dev:mock"
+    "dev:mock": "pnpm --filter @ferro/desktop dev:mock",
+    "test": "pnpm --recursive test",
+    "test:e2e": "pnpm --filter @ferro/desktop test:e2e"
   },
   "devDependencies": {
     "@types/node": "catalog:",
