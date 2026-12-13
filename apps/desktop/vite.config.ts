@@ -25,11 +25,11 @@ const bundled = {
 } as const;
 
 export default defineConfig({
-  root: "src/renderer",
+  root: `${APP_DIR}/src/renderer`,
   plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
-  resolve: { alias: { "@": fileURLToPath(new URL("src/renderer", import.meta.url)) } },
+  resolve: { alias: { "@": `${APP_DIR}/src/renderer` } },
   server: { port: 5733, strictPort: true },
-  build: { outDir: "../../dist/renderer", emptyOutDir: true },
+  build: { outDir: `${APP_DIR}/dist/renderer`, emptyOutDir: true },
   test: {
     // The renderer is Vite's root; tests live across main, preload and renderer.
     root: APP_DIR,
