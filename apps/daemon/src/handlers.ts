@@ -63,6 +63,15 @@ export const createRouter = ({
   "projects.suggest": route(METHODS["projects.suggest"], () => projects.suggest()),
   "projects.inspect": route(METHODS["projects.inspect"], ({ path }) => projects.inspect(path)),
   "projects.add": route(METHODS["projects.add"], ({ path, fix }) => projects.add(path, fix)),
+  "projects.location": route(METHODS["projects.location"], async () => ({
+    parent: await projects.location(),
+  })),
+  "projects.clone": route(METHODS["projects.clone"], ({ source, parent }) =>
+    projects.clone(source, parent),
+  ),
+  "projects.create": route(METHODS["projects.create"], ({ name, parent }) =>
+    projects.create(name, parent),
+  ),
   "projects.installGit": route(METHODS["projects.installGit"], async () => {
     await projects.installGit();
     return done;

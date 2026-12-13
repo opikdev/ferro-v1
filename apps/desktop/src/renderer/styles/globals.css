@@ -4,6 +4,8 @@
 @import "@fontsource-variable/inter/opsz.css";
 @import "./tokens.css";
 
+/* Windows near the minimum height, where the header gives room to the content. */
+@custom-variant short (@media (max-height: 44rem));
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -42,14 +44,17 @@
 
   --tracking-normal: -0.15px;
 
-  /* Chips 4, tiles 5, controls 6, rows 8, cards 10, toasts 12, composer 14. */
+  /* Chips 4, tiles 5, controls and rows 8, cards 10, toasts 12, composer 14. */
   --radius-xs: 4px;
   --radius-sm: 5px;
-  --radius-md: 6px;
+  --radius-md: 8px;
   --radius-lg: 8px;
   --radius-xl: 10px;
   --radius-2xl: 12px;
   --radius-3xl: 14px;
+
+  /* Between flat cards in any list, setup and the main screen alike. */
+  --spacing-cards: 6px;
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 120ms;
@@ -88,6 +93,11 @@
   --color-ring: var(--ring);
 
   --color-raised: var(--raised);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-control: var(--surface-control);
+  --color-surface-control-hover: var(--surface-control-hover);
+  --color-field: var(--field);
   --color-hover: var(--hover);
   --color-selected: var(--selected);
   --color-subtle-foreground: var(--subtle-foreground);
@@ -124,6 +134,44 @@
   }
 }
 
+/*
+ * Durations from the theme. Tailwind has no theme namespace for them, so each is a utility; it sets
+ * both transitions and tw-animate's enter and exit animations.
+ */
+@utility duration-fast {
+  --tw-duration: var(--duration-fast);
+  transition-duration: var(--duration-fast);
+}
+@utility duration-base {
+  --tw-duration: var(--duration-base);
+  transition-duration: var(--duration-base);
+}
+@utility duration-layout {
+  --tw-duration: var(--duration-layout);
+  transition-duration: var(--duration-layout);
+}
+@utility duration-enter {
+  --tw-duration: var(--duration-enter);
+  transition-duration: var(--duration-enter);
+}
+
+/*
+ * Fades whichever edge has more to scroll, by how much is hidden there, so an edge at rest stays
+ * crisp. Base UI's scroll area sets the overflow distances on its viewport.
+ */
+@utility fade-scroll {
+  --fade-size: 24px;
+  --fade-top: min(var(--fade-size), var(--scroll-area-overflow-y-start, 0px));
+  --fade-bottom: min(var(--fade-size), var(--scroll-area-overflow-y-end, 0px));
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    black var(--fade-top),
+    black calc(100% - var(--fade-bottom)),
+    transparent 100%
+  );
+}
+
 /* For status that only matters if it lasts: starting, reconnecting. */
 @utility reveal-late {
   animation: reveal var(--duration-enter) var(--ease-out-quint) var(--delay-reveal) both;
@@ -133,11 +181,18 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* 13px text sits on body, not html, so rem stays 16px and the preset's sizes stay as designed. */
   html {
-    @apply font-sans text-sm tracking-normal antialiased;
+    @apply font-sans tracking-normal antialiased;
     font-optical-sizing: auto;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-sm text-foreground;
   }
+}
+
+/* A project tile in the hue its --tile-hue names, toned by the theme. */
+@utility tile {
+  background-color: oklch(var(--tile-tint-l) var(--tile-tint-c) var(--tile-hue));
+  color: oklch(var(--tile-ink-l) var(--tile-ink-c) var(--tile-hue));
 }

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { extendPath } from "../env/environment.ts";
 import { createLogger } from "../log.ts";
 import { openDatabase } from "../state/database.ts";
+import { Terminals } from "../terminals/terminals.ts";
 import { createGit } from "./git.ts";
 import { ProjectService } from "./projects.ts";
 import { ProjectStore } from "./store.ts";
@@ -22,12 +23,14 @@ const identity = {
 let root: string;
 let service: ProjectService;
 let db: ReturnType<typeof openDatabase>;
+let terminals: Terminals;
 
 const make = (env: Record<string, string>) => {
   const environment = Promise.resolve({ ...extendPath(env, root), env });
   return new ProjectService({
     store: new ProjectStore(db),
     git: createGit(() => environment),
+    terminals,
     environment,
     ferroHome: join(root, ".ferro"),
     log: createLogger(() => {}),
@@ -37,6 +40,7 @@ const make = (env: Record<string, string>) => {
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), "ferro-projects-")));
   db = openDatabase(":memory:");
+  terminals = new Terminals();
   service = make({
     PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
     HOME: root,
@@ -44,7 +48,8 @@ beforeEach(() => {
     ...identity,
   });
 });
-afterEach(() => {
+afterEach(async () => {
+  await terminals.close();
   db.close();
   rmSync(root, { recursive: true, force: true });
 });
@@ -85,7 +90,7 @@ describe("adding projects", () => {
       },
     });
     const second = await service.add(repo("site"));
-    expect(second).toMatchObject({ ok: true, project: { colour: "amber", letters: "S" } });
+    expect(second).toMatchObject({ ok: true, project: { colour: "violet", letters: "S" } });
   });
 
   it("sets up git in a plain folder with one empty commit, staging nothing", async () => {
@@ -167,8 +172,72 @@ describe("moving and editing projects", () => {
     if (!added.ok) throw new Error("not added");
     const published: string[] = [];
     service.on("changed", (list) => published.push(list[0]?.name ?? ""));
-    const project = await service.update(added.project.id, { name: " Ferro ", colour: "violet" });
-    expect(project).toMatchObject({ name: "Ferro", colour: "violet" });
+    const project = await service.update(added.project.id, { name: " Ferro ", colour: "teal" });
+    expect(project).toMatchObject({ name: "Ferro", colour: "teal" });
     expect(published).toEqual(["Ferro"]);
+  });
+});
+
+const exitOf = (terminalId: string) =>
+  new Promise<number | null>((resolve) =>
+    terminals.on("exit", (id, code) => {
+      if (id === terminalId) resolve(code);
+    }),
+  );
+
+describe("new projects", () => {
+  it("clones a repository into a free folder, ready to add", async () => {
+    const origin = repo("origin");
+    const parent = folder("clones");
+    const started = await service.clone(`file://${origin}`, parent);
+    if (!started.ok) throw new Error(started.problem);
+    expect(started).toMatchObject({ path: join(parent, "origin"), name: "origin" });
+    expect(await exitOf(started.terminalId)).toBe(0);
+    await expect
+      .poll(async () => (await service.list()).map((each) => each.path))
+      .toEqual([started.path]);
+    expect(await service.add(started.path)).toMatchObject({
+      ok: false,
+      inspection: { kind: "existing" },
+    });
+    expect(await service.clone(`file://${origin}`, parent)).toMatchObject({
+      ok: false,
+      problem: "exists",
+    });
+  });
+
+  it("creates an empty repository with a first commit, and adds it", async () => {
+    const parent = folder("work");
+    const created = await service.create("my app", parent);
+    expect(created).toMatchObject({ ok: true, project: { name: "my app" } });
+    expect(sh(join(parent, "my app"), "rev-list", "--count", "HEAD")).toBe("1");
+    expect(await service.create("my app", parent)).toMatchObject({ ok: false, problem: "exists" });
+    expect(await service.create(".hidden", parent)).toMatchObject({
+      ok: false,
+      problem: "badName",
+    });
+  });
+
+  it("removes the folder it made when git can't commit", async () => {
+    const parent = folder("work");
+    const anonymous = make({
+      PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
+      HOME: root,
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
+      EMAIL: "",
+      GIT_AUTHOR_NAME: "",
+      GIT_AUTHOR_EMAIL: "",
+      GIT_COMMITTER_NAME: "",
+      GIT_COMMITTER_EMAIL: "",
+    });
+    const created = await anonymous.create("app", parent);
+    expect(created).toMatchObject({ ok: false, problem: "gitFailed" });
+    expect(await service.create("app", parent)).toMatchObject({ ok: true });
+  });
+
+  it("puts new projects beside the user's projects", async () => {
+    await service.add(repo("code/one"));
+    expect(await service.location()).toBe(join(root, "code"));
   });
 });

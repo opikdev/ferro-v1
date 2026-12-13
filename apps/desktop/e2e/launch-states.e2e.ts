@@ -1,9 +1,9 @@
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { launchApp, type LaunchedApp } from "./launch.ts";
+import { daemonPid, expectScreen, finishFirstRun, launchApp, type LaunchedApp } from "./launch.ts";
 
 /** The daemon waits this long for a live lock owner before it gives up, plus start-up slack. */
 const LOCK_GIVE_UP_MS = 10_000;
@@ -13,21 +13,21 @@ test.afterEach(async () => {
   await launched?.dispose();
 });
 
-const daemonPid = async (page: Page) => Number(await page.getByText(/^\d+$/).textContent());
-
 test("keeps the screen and shows a notice while the daemon restarts", async () => {
   launched = await launchApp();
+  const { home } = launched;
   const page = await launched.app.firstWindow();
-  await expect(page.getByText("Connected")).toBeVisible();
-  const pid = await daemonPid(page);
+  const welcome = page.getByRole("heading", { name: "Welcome to Ferro" });
+  await expect(welcome).toBeVisible();
+  const pid = daemonPid(home);
 
   process.kill(pid, "SIGKILL");
   await expect(page.getByRole("status").filter({ hasText: "Reconnecting" })).toBeVisible();
-  await expect(page.getByText("Daemon connection")).toBeVisible();
+  await expect(welcome).toBeVisible();
 
-  await expect(page.getByText("Connected")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Reconnecting" })).toHaveCount(0);
-  expect(await daemonPid(page)).not.toBe(pid);
+  await expect(welcome).toBeVisible();
+  await expect.poll(() => daemonPid(home)).not.toBe(pid);
 });
 
 test("explains a locked data folder and recovers on Try again", async () => {
@@ -37,9 +37,10 @@ test("explains a locked data folder and recovers on Try again", async () => {
   });
   const page = await launched.app.firstWindow();
   await expect(page.getByText("Ferro's data is in use")).toBeVisible({ timeout: LOCK_GIVE_UP_MS });
+  await expectScreen(page, "unavailable");
   await expect(page.getByRole("button", { name: "Show logs" })).toBeVisible();
 
   rmSync(join(launched.home, "daemon.lock"));
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("Connected")).toBeVisible();
+  await finishFirstRun(page);
 });

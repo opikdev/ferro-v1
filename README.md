@@ -12,12 +12,11 @@ pnpm dev        # the app, with hot reload; state in ~/.ferro-dev
 pnpm dev:mock   # the renderer alone in a browser, served by an in-memory daemon
 ```
 
-| Command                                  | Does                                                        |
-| ---------------------------------------- | ----------------------------------------------------------- |
-| `pnpm check`                             | format, lint, types, unused code, unit and Storybook tests  |
-| `pnpm test:e2e`                          | builds the app and runs the Electron smoke tests            |
-| `pnpm package`                           | builds `apps/desktop/release/Ferro-<version>-universal.dmg` |
-| `pnpm --filter @ferro/desktop storybook` | Storybook on port 6006                                      |
+| Command         | Does                                                        |
+| --------------- | ----------------------------------------------------------- |
+| `pnpm check`    | format, lint, types, unused code and unit tests             |
+| `pnpm test:e2e` | builds the app and runs the Electron smoke tests            |
+| `pnpm package`  | builds `apps/desktop/release/Ferro-<version>-universal.dmg` |
 
 `FERRO_HOME` moves the state folder (default `~/.ferro`), which isolates a second copy or a test.
 
@@ -34,7 +33,7 @@ apps/desktop
     features/       one folder per screen or feature
     components/ui/  shadcn components, kept as generated
     lib/            daemon client, theme, bridge
-    mock/           in-memory daemon for dev:mock, stories and tests
+    mock/           in-memory daemon for dev:mock and tests
 ```
 
 The daemon runs in Electron's utility process, so it needs no Node fuse and dies with the app.

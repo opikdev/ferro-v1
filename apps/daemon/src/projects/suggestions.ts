@@ -9,9 +9,6 @@ import type { Git } from "./git.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HISTORY_DAYS = 90;
-const BUSY_DAYS = 30;
-/** Sessions in the last BUSY_DAYS that make a folder worth ticking for the user. */
-const BUSY_SESSIONS = 3;
 const MAX_SUGGESTIONS = 12;
 /** A session names its folder in its first lines; Codex's first line alone can pass 20 KB. */
 const HEADER_BYTES = 64 * 1024;
@@ -147,15 +144,13 @@ export async function suggestProjects(sources: SuggestionSources): Promise<Sugge
     ),
   );
 
-  const busySince = now - BUSY_DAYS * DAY_MS;
-  const byRoot = new Map<string, { sessions: number; busy: number; lastUsed: number }>();
+  const byRoot = new Map<string, { sessions: number; lastUsed: number }>();
   for (const session of sessions) {
     const root = roots.get(session.cwd);
     if (!root || added.has(root) || root === home) continue;
     if (excludedInside.some((dir) => isInside(root, dir))) continue;
-    const entry = byRoot.get(root) ?? { sessions: 0, busy: 0, lastUsed: 0 };
+    const entry = byRoot.get(root) ?? { sessions: 0, lastUsed: 0 };
     entry.sessions += 1;
-    if (session.usedAt >= busySince) entry.busy += 1;
     entry.lastUsed = Math.max(entry.lastUsed, session.usedAt);
     byRoot.set(root, entry);
   }
@@ -168,6 +163,5 @@ export async function suggestProjects(sources: SuggestionSources): Promise<Sugge
       name: basename(path),
       sessions: entry.sessions,
       lastUsedAt: new Date(entry.lastUsed).toISOString(),
-      recommended: entry.busy >= BUSY_SESSIONS,
     }));
 }

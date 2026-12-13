@@ -1,6 +1,6 @@
 import { Agent, AgentStatus, type AgentId } from "@ferro/protocol/agents";
 import { Health } from "@ferro/protocol/health";
-import { Project, Suggestion } from "@ferro/protocol/projects";
+import { Project, Suggestion, tileLetters } from "@ferro/protocol/projects";
 
 const MOCK_STARTED_AT = "2026-12-13T09:00:00.000Z";
 
@@ -16,23 +16,32 @@ export const mockHealth = (overrides: Partial<Health> = {}): Health =>
     ...overrides,
   });
 
-const MOCK_HOME = "/Users/you";
+export const MOCK_HOME = "/Users/you";
+
+export const MOCK_INSTALL_COMMANDS: Record<AgentId, string> = {
+  claude: "curl -fsSL https://claude.ai/install.sh | bash",
+  codex: "curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh",
+  antigravity: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+};
 
 const AGENT_DEFAULTS: Record<AgentId, Omit<Agent, "status">> = {
   claude: {
     id: "claude",
+    installCommand: MOCK_INSTALL_COMMANDS.claude,
     copy: { path: `${MOCK_HOME}/.local/bin/claude`, kind: "native" },
     otherCopies: [],
     outsideShellPath: false,
   },
   codex: {
     id: "codex",
+    installCommand: MOCK_INSTALL_COMMANDS.codex,
     copy: { path: "/opt/homebrew/bin/codex", kind: "homebrew" },
     otherCopies: [],
     outsideShellPath: false,
   },
   antigravity: {
     id: "antigravity",
+    installCommand: MOCK_INSTALL_COMMANDS.antigravity,
     copy: { path: `${MOCK_HOME}/.local/bin/agy`, kind: "native" },
     otherCopies: [],
     outsideShellPath: false,
@@ -72,21 +81,16 @@ export const mockProject = (name: string, overrides: Partial<Project> = {}): Pro
     defaultBranch: "main",
     rootCommit: `root-${name}`,
     colour: "lime",
-    letters: name.slice(0, 1).toUpperCase(),
+    letters: tileLetters(name),
     addedAt: MOCK_STARTED_AT,
     missing: false,
     ...overrides,
   });
 
-export const mockSuggestion = (
-  name: string,
-  sessions: number,
-  recommended = sessions >= 3,
-): Suggestion =>
+export const mockSuggestion = (name: string, sessions: number): Suggestion =>
   Suggestion.parse({
     path: `${MOCK_HOME}/code/${name}`,
     name,
     sessions,
     lastUsedAt: MOCK_STARTED_AT,
-    recommended,
   });

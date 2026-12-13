@@ -14,7 +14,8 @@ import {
 
 const ACCOUNT_TIMEOUT_MS = 5_000;
 const LATEST_URL = "https://registry.npmjs.org/@openai/codex/latest";
-const INSTALL = "curl -fsSL https://chatgpt.com/codex/install.sh | sh";
+// The installer ends by asking to start Codex, which would hold the task open forever.
+const INSTALL = "curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh";
 
 const Account = z.looseObject({
   account: z

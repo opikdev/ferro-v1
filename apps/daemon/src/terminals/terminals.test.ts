@@ -51,4 +51,17 @@ describe("terminals", () => {
     await done;
     expect(terminals.read(id)?.running).toBe(false);
   });
+
+  it("kills a command that ignores the hang-up, and everything it started", async () => {
+    terminals = new Terminals({ stopGraceMs: 200 });
+    const id = await terminals.start({
+      command: "trap '' HUP TERM INT; sleep 30 & wait",
+      env,
+      cwd: tmpdir(),
+    });
+    const done = exited(terminals, id);
+    terminals.stop(id);
+    await done;
+    expect(terminals.read(id)?.running).toBe(false);
+  });
 });

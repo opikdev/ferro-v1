@@ -1,15 +1,21 @@
 import { z } from "zod";
 
-import { ProjectId } from "./ids.ts";
+import { ProjectId, TerminalId } from "./ids.ts";
 
+/** Around the colour wheel, ordered so each next pick sits far from the last; slate is neutral. */
 export const TILE_COLOURS = [
   "lime",
-  "amber",
   "violet",
-  "blue",
-  "pink",
   "orange",
+  "cyan",
+  "pink",
+  "green",
+  "blue",
+  "amber",
+  "red",
   "teal",
+  "indigo",
+  "yellow",
   "slate",
 ] as const;
 export const TileColour = z.enum(TILE_COLOURS);
@@ -17,6 +23,15 @@ export type TileColour = z.infer<typeof TileColour>;
 
 export const PROJECT_NAME_MAX = 60;
 export const TILE_LETTERS_MAX = 2;
+
+const WORD_BREAKS = /[\s._-]+|(?<=[a-z])(?=[A-Z])/;
+
+/** A new tile's letters: initials of the first words, `my-app` → MA, or one letter, `ferro` → F. */
+export function tileLetters(name: string): string {
+  const words = name.split(WORD_BREAKS).filter(Boolean);
+  const letters = words.length > 1 ? words.map((word) => word.charAt(0)).join("") : name.charAt(0);
+  return (letters || "?").slice(0, TILE_LETTERS_MAX).toUpperCase();
+}
 
 export const ProjectName = z.string().trim().min(1).max(PROJECT_NAME_MAX);
 
@@ -72,13 +87,44 @@ export const AddResult = z.discriminatedUnion("ok", [
 ]);
 export type AddResult = z.infer<typeof AddResult>;
 
+/** Why a clone or a new project couldn't start; a clone that fails later says so in its terminal. */
+export const NewProjectProblem = z.enum([
+  /** Not a repository address Ferro can read. */
+  "badSource",
+  /** Not a name a folder can have. */
+  "badName",
+  "exists",
+  "noParent",
+  "gitMissing",
+  "gitFailed",
+]);
+export type NewProjectProblem = z.infer<typeof NewProjectProblem>;
+
+const NewProjectFailure = z.object({
+  ok: z.literal(false),
+  problem: NewProjectProblem,
+  /** The folder the problem is about, or git's own words for `gitFailed`. */
+  detail: z.string().optional(),
+});
+
+/** A clone runs in a terminal, so it shows progress and can be cancelled; its folder is added after. */
+export const CloneStarted = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), terminalId: TerminalId, path: z.string(), name: z.string() }),
+  NewProjectFailure,
+]);
+export type CloneStarted = z.infer<typeof CloneStarted>;
+
+export const Created = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), project: Project }),
+  NewProjectFailure,
+]);
+export type Created = z.infer<typeof Created>;
+
 export const Suggestion = z.object({
   path: z.string(),
   name: z.string(),
   sessions: z.number().int().positive(),
   lastUsedAt: z.iso.datetime(),
-  /** Busy lately: ticked in First run. */
-  recommended: z.boolean(),
 });
 export type Suggestion = z.infer<typeof Suggestion>;
 

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from "electron";
 
 import type { FerroBridge, InvokeResults, PushPayloads } from "../shared/bridge.ts";
 import { Channel } from "../shared/channels.ts";
@@ -16,8 +16,10 @@ const subscribe = <C extends keyof PushPayloads>(
   };
 };
 
-const invoke = <C extends keyof InvokeResults>(channel: C): Promise<InvokeResults[C]> =>
-  ipcRenderer.invoke(channel);
+const invoke = <C extends keyof InvokeResults>(
+  channel: C,
+  ...args: unknown[]
+): Promise<InvokeResults[C]> => ipcRenderer.invoke(channel, ...args);
 
 const bridge: FerroBridge = {
   daemon: {
@@ -27,6 +29,12 @@ const bridge: FerroBridge = {
   },
   app: {
     showLogs: () => invoke(Channel.appShowLogs),
+    showInFinder: (path) => invoke(Channel.appShowInFinder, path),
+    onOpenSettings: (listener) => subscribe(Channel.appOpenSettings, () => listener()),
+  },
+  files: {
+    pickFolder: (purpose) => invoke(Channel.filesPickFolder, purpose),
+    pathOf: (file) => webUtils.getPathForFile(file),
   },
   window: {
     isFullScreen: () => invoke(Channel.windowFullScreen),

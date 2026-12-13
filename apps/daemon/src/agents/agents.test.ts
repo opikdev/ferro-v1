@@ -68,7 +68,7 @@ esac`,
     });
     expect(byId(list, "antigravity")?.status).toEqual({ status: "notInstalled" });
     expect(
-      published.some((agent) => agent.id === "claude" && agent.latestVersion === "2.1.400"),
+      published.some((agent) => agent.id === "claude" && agent.newerVersion === "2.1.400"),
     ).toBe(true);
   });
 

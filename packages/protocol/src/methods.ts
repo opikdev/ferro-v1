@@ -6,6 +6,8 @@ import { ProjectId, TerminalId } from "./ids.ts";
 import {
   AddFix,
   AddResult,
+  CloneStarted,
+  Created,
   Inspection,
   Project,
   ProjectConfig,
@@ -27,6 +29,7 @@ const none = z.object({}).strict();
 const done = z.object({ ok: z.literal(true) });
 const byProject = z.object({ projectId: ProjectId }).strict();
 const byTerminal = z.object({ terminalId: TerminalId }).strict();
+const folder = z.string().startsWith("/");
 
 const methods = {
   "daemon.health": { params: none, result: Health },
@@ -65,6 +68,16 @@ const methods = {
   "projects.add": {
     params: z.object({ path: z.string().min(1), fix: AddFix.optional() }).strict(),
     result: AddResult,
+  },
+  /** Where clones and new projects go unless the user picks elsewhere. */
+  "projects.location": { params: none, result: z.object({ parent: folder }) },
+  "projects.clone": {
+    params: z.object({ source: z.string().trim().min(1), parent: folder }).strict(),
+    result: CloneStarted,
+  },
+  "projects.create": {
+    params: z.object({ name: ProjectName, parent: folder }).strict(),
+    result: Created,
   },
   /** Opens Apple's developer tools installer when git is missing. */
   "projects.installGit": { params: none, result: done },

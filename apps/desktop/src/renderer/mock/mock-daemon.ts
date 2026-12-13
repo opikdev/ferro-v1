@@ -12,12 +12,8 @@ import {
 import type { DaemonConnection, DaemonFailure } from "../../shared/bridge.ts";
 import type { ConnectionSource, OpenSocket } from "../lib/daemon-client.ts";
 import { mockHealth } from "./fixtures.ts";
-import {
-  createMockWorld,
-  MockRefusal,
-  type MockHandlers,
-  type MockWorldOptions,
-} from "./mock-world.ts";
+import { MockRefusal, type MockHandlers } from "./mock-handlers.ts";
+import { createMockWorld, type MockWorldOptions } from "./mock-world.ts";
 
 const MOCK_URL = "mock://daemon/rpc";
 const MOCK_TOKEN = "mock-token";

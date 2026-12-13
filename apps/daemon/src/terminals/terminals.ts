@@ -14,6 +14,8 @@ const FLUSH_MS = 16;
 /** Finished terminals kept for a late look at their output; older ones are dropped. */
 const KEEP_FINISHED = 20;
 const DEFAULT_SIZE: TerminalSize = { cols: 100, rows: 24 };
+/** How long a stopped command gets to end on a hang-up before it is killed outright. */
+const STOP_GRACE_MS = 2_000;
 const FALLBACK_SHELL = "/bin/zsh";
 
 interface Terminal {
@@ -23,6 +25,23 @@ interface Terminal {
   flushTimer: ReturnType<typeof setTimeout> | undefined;
   exitCode: number | null;
   running: boolean;
+  killTimer: ReturnType<typeof setTimeout> | undefined;
+}
+
+/**
+ * A signal to the command and everything it started: the pty makes it a session leader, so its
+ * process group carries its pid. A group already gone needs nothing.
+ */
+function signalGroup(pid: number, signal: NodeJS.Signals) {
+  try {
+    process.kill(-pid, signal);
+  } catch {
+    try {
+      process.kill(pid, signal);
+    } catch {
+      // Already exited.
+    }
+  }
 }
 
 export interface StartTerminal {
@@ -41,6 +60,12 @@ type TerminalEvents = {
 export class Terminals extends EventEmitter<TerminalEvents> {
   #terminals = new Map<TerminalId, Terminal>();
   #pty: typeof NodePty | undefined;
+  #stopGraceMs: number;
+
+  constructor({ stopGraceMs = STOP_GRACE_MS }: { stopGraceMs?: number } = {}) {
+    super();
+    this.#stopGraceMs = stopGraceMs;
+  }
 
   async start({ command, env, cwd, size = DEFAULT_SIZE }: StartTerminal): Promise<TerminalId> {
     this.#pty ??= await import("node-pty");
@@ -59,6 +84,7 @@ export class Terminals extends EventEmitter<TerminalEvents> {
       flushTimer: undefined,
       exitCode: null,
       running: true,
+      killTimer: undefined,
     };
     this.#terminals.set(id, terminal);
     pty.onData((data) => {
@@ -68,6 +94,7 @@ export class Terminals extends EventEmitter<TerminalEvents> {
     });
     pty.onExit(({ exitCode }) => {
       this.#flush(id, terminal);
+      clearTimeout(terminal.killTimer);
       terminal.running = false;
       terminal.exitCode = exitCode;
       this.emit("exit", id, exitCode);
@@ -94,7 +121,7 @@ export class Terminals extends EventEmitter<TerminalEvents> {
 
   stop(id: TerminalId) {
     const terminal = this.#terminals.get(id);
-    if (terminal?.running) terminal.pty.kill();
+    if (terminal) this.#end(terminal);
   }
 
   /** Waits for every running command to end, after asking each to stop. */
@@ -110,10 +137,19 @@ export class Terminals extends EventEmitter<TerminalEvents> {
               resolve();
             };
             this.on("exit", onExit);
-            terminal.pty.kill();
+            this.#end(terminal);
           }),
       ),
     );
+  }
+
+  /** Asks politely, then insists: some sign-ins ignore a hang-up and would never end. */
+  #end(terminal: Terminal) {
+    if (!terminal.running) return;
+    signalGroup(terminal.pty.pid, "SIGHUP");
+    terminal.killTimer ??= setTimeout(() => {
+      if (terminal.running) signalGroup(terminal.pty.pid, "SIGKILL");
+    }, this.#stopGraceMs);
   }
 
   #flush(id: TerminalId, terminal: Terminal) {

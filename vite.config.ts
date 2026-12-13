@@ -4,7 +4,6 @@ const GENERATED = [
   "**/dist/**",
   "**/dist-electron/**",
   "**/release/**",
-  "**/storybook-static/**",
   "**/coverage/**",
   "pnpm-lock.yaml",
 ];
@@ -52,6 +51,18 @@ export default defineConfig({
       // Meant for window.postMessage; Electron's MessagePorts take no target origin.
       "unicorn/require-post-message-target-origin": "off",
     },
+    overrides: [
+      {
+        // shadcn's generated files stay as generated, so updates apply cleanly; their ARIA roles
+        // and keys are upstream's choice.
+        files: ["apps/desktop/src/renderer/components/ui/**"],
+        rules: {
+          "jsx-a11y/label-has-associated-control": "off",
+          "jsx-a11y/prefer-tag-over-role": "off",
+          "react/no-array-index-key": "off",
+        },
+      },
+    ],
   },
   staged: {
     // In order, so lint reads the formatted file.

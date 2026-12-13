@@ -28,26 +28,39 @@
   --ring: #8a8b85;
 
   --raised: #ffffff;
+  /* Flat cards: a step off the ground instead of a border. */
+  --surface: #f3f3f0;
+  --surface-hover: #ebebe7;
+  /* A button on a flat card, which the secondary fill would vanish into. */
+  --surface-control: #ffffff;
+  --surface-control-hover: #f8f8f5;
+  /* A text field's fill on a dialog: one step off the popover, so it reads without a border. */
+  --field: #f1f1ee;
+  /* Project tiles: any hue as a soft tint with letters of the same hue, 4.5:1 on every one. */
+  --tile-tint-l: 0.9;
+  --tile-tint-c: 0.045;
+  --tile-ink-l: 0.47;
+  --tile-ink-c: 0.08;
   --hover: #f1f1ee;
   --selected: #e9e9e5;
   --subtle-foreground: #55564f;
   --faint: #9a9b95;
   /* The lime itself only fills on light ground; this green carries text. */
-  --progress: #43750f;
-  --attention: #945d0b;
-  --merged: #6f4fd6;
-  --info: #276ca8;
-  --review: #af3e81;
-  --stopped: #a8501c;
+  --progress: #3e6c0e;
+  --attention: #88560a;
+  --merged: #6749c7;
+  --info: #24639b;
+  --review: #9f3875;
+  --stopped: #994919;
 
-  --progress-tint: rgb(67 117 15 / 0.1);
-  --attention-tint: rgb(148 93 11 / 0.1);
+  --progress-tint: rgb(62 108 14 / 0.1);
+  --attention-tint: rgb(136 86 10 / 0.1);
   --destructive-tint: rgb(184 64 53 / 0.09);
   --destructive-tint-strong: rgb(184 64 53 / 0.18);
-  --merged-tint: rgb(111 79 214 / 0.1);
-  --info-tint: rgb(39 108 168 / 0.1);
-  --review-tint: rgb(175 62 129 / 0.1);
-  --stopped-tint: rgb(168 80 28 / 0.1);
+  --merged-tint: rgb(103 73 199 / 0.1);
+  --info-tint: rgb(36 99 155 / 0.1);
+  --review-tint: rgb(159 56 117 / 0.1);
+  --stopped-tint: rgb(153 73 25 / 0.1);
   --scrim: rgb(0 0 0 / 0.25);
 
   --sidebar: #f5f5f2;
@@ -86,6 +99,15 @@
   --ring: #a2a39d;
 
   --raised: #1b1b1a;
+  --surface: #171716;
+  --surface-hover: #1e1e1d;
+  --surface-control: #242423;
+  --surface-control-hover: #2c2c2a;
+  --field: #262625;
+  --tile-tint-l: 0.29;
+  --tile-tint-c: 0.05;
+  --tile-ink-l: 0.78;
+  --tile-ink-c: 0.11;
   --hover: #222221;
   --selected: #2a2a28;
   --subtle-foreground: #a2a39d;

@@ -14,15 +14,14 @@ Read README.md for the layout. Run `pnpm check` before handing work back; also r
 
 ## UI
 
-- Use shadcn components (`pnpm exec shadcn add <name>` in `apps/desktop`) before writing one.
-  Leave `components/ui` as generated; wrap or compose instead.
+- Use shadcn components (`pnpm exec shadcn add <name>` in `apps/desktop`, style `base-vega`)
+  before writing one. Leave `components/ui` as generated; wrap or compose instead.
 - Icons come from Hugeicons. Colors come from theme tokens only, in both themes.
 - Type: Inter, weights `font-normal` and `font-medium`, sizes `text-2xs` (11px) to `text-3xl`
   (24px), 13px base. The theme removes every other size and weight.
 - Show what users act on or need; settings live in Settings. Never name a model or provider in
-  the UI.
-- Every new component gets a story; stories with `play` functions are tests, and accessibility
-  violations fail them.
+  the UI outside setup and pickers.
+- Anything that scrolls uses `FadeScrollArea`, never a bare `overflow-auto`.
 
 ## Tests
 
@@ -37,7 +36,4 @@ One line, `type(scope): description`, no body or trailers; the commit hook enfor
 ## Gotchas
 
 - Node's `URL` gives `app://` a `"null"` origin; compare with `isSameOrigin`.
-- `vp check` skips dot folders when it picks a tsconfig, so `.storybook` files reference their
-  types themselves.
 - node-pty ships its spawn helper without the execute bit; the daemon's postinstall fixes it.
-- Storybook's docgen reads types with TypeScript 6 until TypeScript 7.1 ships an API for it.

@@ -9,5 +9,5 @@
       "@/*": ["./src/renderer/*"]
     }
   },
-  "include": ["src/renderer", "src/shared", ".storybook"]
+  "include": ["src/renderer", "src/shared"]
 }

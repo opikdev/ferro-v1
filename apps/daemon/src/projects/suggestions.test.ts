@@ -85,8 +85,12 @@ describe("project suggestions", () => {
       tempDirs: [],
     });
     expect(suggestions).toEqual([
-      expect.objectContaining({ path: app, name: "app", sessions: 3, recommended: true }),
-      expect.objectContaining({ path: site, sessions: 1, recommended: false }),
+      expect.objectContaining({
+        path: app,
+        name: "app",
+        sessions: 3,
+      }),
+      expect.objectContaining({ path: site, sessions: 1 }),
     ]);
   });
 

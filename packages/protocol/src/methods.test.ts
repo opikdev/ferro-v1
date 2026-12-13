@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { Agent } from "./agents.ts";
 import { DaemonEvent } from "./events.ts";
 import { METHODS } from "./methods.ts";
-import { Inspection, ProjectConfigChange } from "./projects.ts";
+import { Inspection, ProjectConfigChange, tileLetters } from "./projects.ts";
 
 describe("agent schemas", () => {
   it("never carries sign-in details for an agent that isn't ready", () => {
@@ -11,6 +11,7 @@ describe("agent schemas", () => {
       Agent.safeParse({
         id: "claude",
         status: { status: "signedOut", version: "2.1.0", account: "me@example.com" },
+        installCommand: "curl -fsSL https://claude.ai/install.sh | bash",
         otherCopies: [],
         outsideShellPath: false,
       }).data?.status,
@@ -56,5 +57,16 @@ describe("events", () => {
     expect(
       DaemonEvent.parse({ type: "terminal.exit", terminalId: "t", exitCode: null }),
     ).toMatchObject({ exitCode: null });
+  });
+});
+
+describe("tile letters", () => {
+  it.each([
+    ["ferro", "F"],
+    ["my-app", "MA"],
+    ["myApp", "MA"],
+    ["one two three", "OT"],
+  ])("%s → %s", (name, letters) => {
+    expect(tileLetters(name)).toBe(letters);
   });
 });

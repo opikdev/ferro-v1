@@ -9,6 +9,7 @@
     "./health": "./src/health.ts",
     "./ids": "./src/ids.ts",
     "./methods": "./src/methods.ts",
+    "./new-project": "./src/new-project.ts",
     "./projects": "./src/projects.ts",
     "./setup": "./src/setup.ts",
     "./terminals": "./src/terminals.ts",

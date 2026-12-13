@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { access } from "node:fs/promises";
+import { access, mkdir, rm } from "node:fs/promises";
 
-import { ProjectId } from "@ferro/protocol/ids";
+import { ProjectId, type TerminalId } from "@ferro/protocol/ids";
+import { folderNameProblem, parseCloneSource } from "@ferro/protocol/new-project";
 import type {
   AddFix,
   AddResult,
+  CloneStarted,
+  Created,
   Inspection,
   Project,
   ProjectConfig,
@@ -13,22 +16,36 @@ import type {
   Suggestion,
   TileColour,
 } from "@ferro/protocol/projects";
+import { tileLetters } from "@ferro/protocol/projects";
 
 import type { Environment } from "../env/environment.ts";
 import type { Logger } from "../log.ts";
+import { shellQuote } from "../process/shell-quote.ts";
 import { Refused } from "../server/router.ts";
+import type { Terminals } from "../terminals/terminals.ts";
 import { readProjectConfig, writeProjectConfig } from "./config.ts";
 import { gitSays, hasGit, installDeveloperTools, type Git } from "./git.ts";
 import { defaultBranch, inspectFolder, rootCommit, type Found } from "./inspect.ts";
+import { defaultLocation, newFolder } from "./new-project.ts";
 import type { ProjectStore, StoredProject } from "./store.ts";
 import { suggestProjects } from "./suggestions.ts";
-import { leastUsedColour, tileLetters } from "./tiles.ts";
+import { leastUsedColour } from "./tiles.ts";
 
 const FIRST_COMMIT_MESSAGE = "Initial commit";
+/**
+ * A clone never stops to ask: a password prompt or an unknown SSH host would hang it unseen, so
+ * git fails instead and the row says why. English, so that reason can be read.
+ */
+const CLONE_ENV = {
+  GIT_TERMINAL_PROMPT: "0",
+  GIT_SSH_COMMAND: "ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new",
+  LC_ALL: "C",
+};
 
 export interface ProjectServiceOptions {
   store: ProjectStore;
   git: Git;
+  terminals: Terminals;
   environment: Promise<Environment>;
   ferroHome: string;
   log: Logger;
@@ -57,6 +74,10 @@ const failed = (path: string, detail: string): Inspection => ({ kind: "gitFailed
 /** The user's projects: adding with every fix git needs, setup settings, and moves. */
 export class ProjectService extends EventEmitter<ProjectEvents> {
   #options: ProjectServiceOptions;
+  /** The last suggestions, which say where the user keeps code before any project does. */
+  #suggested: readonly string[] = [];
+  /** Adds under way, so a finished clone and the window adding it at once get one project. */
+  #adding = new Map<string, Promise<AddResult>>();
 
   constructor(options: ProjectServiceOptions) {
     super();
@@ -71,20 +92,83 @@ export class ProjectService extends EventEmitter<ProjectEvents> {
   async suggest(): Promise<Suggestion[]> {
     const { env, home } = await this.#options.environment;
     const added = new Set(this.#options.store.active().map((project) => project.path));
-    return suggestProjects({
+    const suggestions = await suggestProjects({
       env,
       home,
       ferroHome: this.#options.ferroHome,
       git: this.#options.git,
       added,
     });
+    this.#suggested = suggestions.map((suggestion) => suggestion.path);
+    return suggestions;
+  }
+
+  async location(): Promise<string> {
+    const { home } = await this.#options.environment;
+    const paths = this.#options.store.active().map((project) => project.path);
+    return defaultLocation(paths.length > 0 ? paths : this.#suggested, home);
+  }
+
+  async clone(source: string, parent: string): Promise<CloneStarted> {
+    const { env } = await this.#options.environment;
+    if (!(await hasGit(env))) return { ok: false, problem: "gitMissing" };
+    const parsed = parseCloneSource(source);
+    if (!parsed) return { ok: false, problem: "badSource" };
+    const place = await newFolder(parent, parsed.name);
+    if (!place.ok) return place;
+    const { terminals, log } = this.#options;
+    const terminalId = await terminals.start({
+      command: `git clone --progress -- ${shellQuote(parsed.url)} ${shellQuote(place.path)}`,
+      env: { ...env, ...CLONE_ENV },
+      cwd: parent,
+    });
+    log.info("clone started");
+    // Added here rather than by the window, so a clone still lands if the window moved on.
+    const ended = (id: TerminalId, exitCode: number | null) => {
+      if (id !== terminalId) return;
+      terminals.off("exit", ended);
+      log.info("clone ended", { exitCode });
+      if (exitCode === 0) {
+        this.add(place.path).catch((error: unknown) =>
+          log.error("adding a clone failed", { error: String(error) }),
+        );
+      }
+    };
+    terminals.on("exit", ended);
+    return { ok: true, terminalId, path: place.path, name: parsed.name };
+  }
+
+  /** An empty repository with a first commit, so worktrees can branch from it at once. */
+  async create(name: string, parent: string): Promise<Created> {
+    const { env } = await this.#options.environment;
+    if (!(await hasGit(env))) return { ok: false, problem: "gitMissing" };
+    if (folderNameProblem(name)) return { ok: false, problem: "badName" };
+    const place = await newFolder(parent, name);
+    if (!place.ok) return place;
+    await mkdir(place.path);
+    const problem = await this.#fix(place.path, "initGit");
+    const added = problem ? undefined : await this.add(place.path);
+    if (added?.ok) return { ok: true, project: added.project };
+    // Only ours to remove: it was made a moment ago and holds nothing of the user's.
+    await rm(place.path, { recursive: true, force: true });
+    const detail = problem?.kind === "gitFailed" ? problem.detail : undefined;
+    return { ok: false, problem: "gitFailed", ...(detail ? { detail } : {}) };
   }
 
   async inspect(path: string): Promise<Inspection> {
     return this.#describe(await this.#find(path));
   }
 
-  async add(path: string, fix?: AddFix): Promise<AddResult> {
+  add(path: string, fix?: AddFix): Promise<AddResult> {
+    const key = `${path}\0${fix ?? ""}`;
+    const running = this.#adding.get(key);
+    if (running) return running;
+    const adding = this.#add(path, fix).finally(() => this.#adding.delete(key));
+    this.#adding.set(key, adding);
+    return adding;
+  }
+
+  async #add(path: string, fix?: AddFix): Promise<AddResult> {
     if (fix) {
       const problem = await this.#fix(path, fix);
       if (problem) return { ok: false, inspection: problem };

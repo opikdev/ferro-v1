@@ -48,6 +48,7 @@ export function createServices(options: ServiceOptions): Services {
   const projects = new ProjectService({
     store: new ProjectStore(db),
     git: createGit(() => environment),
+    terminals,
     environment,
     ferroHome: options.ferroHome,
     log: log.child({ service: "projects" }),

@@ -1,4 +1,11 @@
-import { app, Menu, type MenuItemConstructorOptions } from "electron";
+import { app, BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
+
+import { Channel } from "../shared/channels.ts";
+
+const openSettings = () =>
+  (BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0])?.webContents.send(
+    Channel.appOpenSettings,
+  );
 
 /** Every command lives here with its shortcut, so it is findable even without the palette. */
 export function installMenu() {
@@ -7,6 +14,8 @@ export function installMenu() {
       label: app.name,
       submenu: [
         { role: "about" },
+        { type: "separator" },
+        { label: "Settings…", accelerator: "CmdOrCtrl+,", click: openSettings },
         { type: "separator" },
         { role: "services" },
         { type: "separator" },

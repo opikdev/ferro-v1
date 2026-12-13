@@ -81,6 +81,7 @@ export class AgentService extends EventEmitter<AgentEvents> {
       this.#agents.set(id, {
         id,
         status: { status: "checking" },
+        installCommand: DRIVERS[id].installCommand,
         otherCopies: [],
         outsideShellPath: false,
         ...(paths[id] ? { customPath: paths[id] } : {}),
@@ -260,8 +261,10 @@ export class AgentService extends EventEmitter<AgentEvents> {
       version = await lookup(id, kind);
       this.#latest.set(key, { version, at: Date.now() });
     }
-    const agent = this.#get(id);
-    if (version && version !== agent.latestVersion) this.#set({ ...agent, latestVersion: version });
+    const { newerVersion: previous, ...agent } = this.#get(id);
+    const current = "version" in agent.status ? agent.status.version : undefined;
+    const newer = version && current && compareVersions(version, current) > 0 ? version : undefined;
+    if (newer !== previous) this.#set({ ...agent, ...(newer ? { newerVersion: newer } : {}) });
   }
 
   #taskEnded(terminalId: TerminalId, exitCode: number | null) {

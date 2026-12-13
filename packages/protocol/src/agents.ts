@@ -51,6 +51,8 @@ export type AgentCopy = z.infer<typeof AgentCopy>;
 export const Agent = z.object({
   id: AgentId,
   status: AgentStatus,
+  /** What Install runs, shown before it does. */
+  installCommand: z.string(),
   /** The copy Ferro runs, when one is installed. */
   copy: AgentCopy.optional(),
   /** Other installed copies, by real path. */
@@ -58,7 +60,8 @@ export const Agent = z.object({
   customPath: z.string().optional(),
   /** The copy is in a folder the user's shell PATH lacks; Ferro uses its full path anyway. */
   outsideShellPath: z.boolean(),
-  latestVersion: Version.optional(),
+  /** A release newer than the copy in use, when there is one. */
+  newerVersion: Version.optional(),
   task: AgentTask.optional(),
   /** Output of the last check, for Details. */
   lastCheck: z.string().optional(),

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { launchApp, type LaunchedApp } from "./launch.ts";
+import { daemonPid, finishFirstRun, launchApp, type LaunchedApp } from "./launch.ts";
 
 const DAEMON_EXIT_MS = 5_000;
 
@@ -23,14 +23,13 @@ test.afterEach(async () => {
 
 test("opens a window connected to a running daemon", async () => {
   const page = await launched.app.firstWindow();
-  await expect(page.getByText("Connected")).toBeVisible();
-  await expect(page.getByText("Ready")).toBeVisible();
+  await finishFirstRun(page);
   expect(page.url()).toBe("app://ferro/index.html");
 });
 
 test("keeps the renderer sandboxed", async () => {
   const page = await launched.app.firstWindow();
-  await expect(page.getByText("Connected")).toBeVisible();
+  await finishFirstRun(page);
   const reach = await page.evaluate(() => ({
     require: typeof Reflect.get(globalThis, "require"),
     process: typeof Reflect.get(globalThis, "process"),
@@ -41,7 +40,7 @@ test("keeps the renderer sandboxed", async () => {
   expect(reach).toEqual({
     require: "undefined",
     process: "undefined",
-    bridge: ["app", "daemon", "window"],
+    bridge: ["app", "daemon", "files", "window"],
     webview: false,
   });
   const csp = await page.evaluate(async () => {
@@ -53,8 +52,8 @@ test("keeps the renderer sandboxed", async () => {
 
 test("stops the daemon when the app quits", async () => {
   const page = await launched.app.firstWindow();
-  await expect(page.getByText("Connected")).toBeVisible();
-  const pid = Number(await page.getByText(/^\d+$/).textContent());
+  await finishFirstRun(page);
+  const pid = daemonPid(launched.home);
   expect(isRunning(pid)).toBe(true);
 
   await launched.app.close();
