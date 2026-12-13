@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+storybook-static/
+test-results/
+playwright-report/
+.vite-plus/
+.vite-hooks/_/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+.claude/settings.local.json

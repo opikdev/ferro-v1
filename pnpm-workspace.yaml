@@ -1,0 +1,17 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Vite+ manages Node and pnpm; pnpm must not switch either on its own.
+runtimeOnFail: ignore
+pmOnFail: ignore
+
+catalog:
+  "@types/node": 24.19.5
+  typescript: 7.0.2
+  vite-plus: 1.10.0
+
+# Dependencies that import vite or vitest directly must get the copies Vite+ bundles.
+overrides:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vitest: 5.1.2
