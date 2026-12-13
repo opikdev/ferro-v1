@@ -1,0 +1,11 @@
+#!/bin/sh
+# One line, `type(scope): description`, no body or trailers. `fixup!` and `squash!` commits pass:
+# autosquash folds them into the commit they name before anything is pushed.
+message_file="$1"
+lines=$(grep -v '^#' "$message_file" | sed '/^[[:space:]]*$/d')
+count=$(printf '%s\n' "$lines" | grep -c .)
+pattern='^((fixup|squash)! )*(feat|fix|perf|refactor|style|test|docs|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^ ].{0,70}$'
+if [ "$count" -ne 1 ] || ! printf '%s\n' "$lines" | grep -Eq "$pattern"; then
+  echo "commit-msg: use one line, type(scope): description (max 72 chars), no body." >&2
+  exit 1
+fi

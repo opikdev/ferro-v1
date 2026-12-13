@@ -1,18 +1,23 @@
 {
   "name": "ferro",
   "private": true,
-  "type": "module",
   "license": "UNLICENSED",
-  "packageManager": "pnpm@12.29.0",
-  "engines": {
-    "node": ">=24.24.0 <25"
-  },
+  "type": "module",
   "scripts": {
-    "prepare": "vp config --no-agent"
+    "prepare": "vp config --no-agent",
+    "check": "vp check --deny-warnings && knip",
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "knip": "knip"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "knip": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
-  }
+  },
+  "engines": {
+    "node": ">=24.24.0 <25"
+  },
+  "packageManager": "pnpm@12.29.0"
 }
