@@ -6,6 +6,9 @@ export type ProjectId = z.infer<typeof ProjectId>;
 export const ThreadId = z.string().min(1).brand<"ThreadId">();
 export type ThreadId = z.infer<typeof ThreadId>;
 
+export const TerminalId = z.string().min(1).brand<"TerminalId">();
+export type TerminalId = z.infer<typeof TerminalId>;
+
 export const RequestId = z.number().int().nonnegative().brand<"RequestId">();
 export type RequestId = z.infer<typeof RequestId>;
 

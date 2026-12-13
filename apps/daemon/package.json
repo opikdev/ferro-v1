@@ -13,7 +13,9 @@
   "dependencies": {
     "@ferro/protocol": "workspace:*",
     "node-pty": "catalog:",
+    "smol-toml": "catalog:",
     "ws": "catalog:",
+    "yaml": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

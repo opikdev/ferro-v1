@@ -3,11 +3,15 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./agents": "./src/agents.ts",
     "./control": "./src/control.ts",
     "./events": "./src/events.ts",
     "./health": "./src/health.ts",
     "./ids": "./src/ids.ts",
     "./methods": "./src/methods.ts",
+    "./projects": "./src/projects.ts",
+    "./setup": "./src/setup.ts",
+    "./terminals": "./src/terminals.ts",
     "./version": "./src/version.ts",
     "./wire": "./src/wire.ts"
   },

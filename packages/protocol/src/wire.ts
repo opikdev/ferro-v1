@@ -11,6 +11,7 @@ export const ErrorCode = z.enum([
   "version_mismatch",
   "unknown_method",
   "invalid_params",
+  "not_found",
   "internal",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

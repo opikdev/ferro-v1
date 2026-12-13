@@ -7,7 +7,9 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { createRouter } from "../handlers.ts";
 import { createLogger } from "../log.ts";
+import type { Services } from "../services.ts";
 import { connect, TEST_ORIGIN, type TestClient } from "../testing/client.ts";
+import { testServices } from "../testing/services.ts";
 import { EventLog } from "./event-log.ts";
 import { startServer, type RpcServer } from "./server.ts";
 
@@ -23,14 +25,16 @@ const health = () => ({
 });
 
 let server: RpcServer;
+let services: Services;
 const clients: TestClient[] = [];
 
 async function start() {
+  services = testServices({ health });
   server = await startServer({
     token: TOKEN,
     allowedOrigins: [TEST_ORIGIN],
     instanceId,
-    router: createRouter({ health }),
+    router: createRouter(services),
     events: new EventLog(),
     health,
     log: createLogger(() => {}),
@@ -49,6 +53,7 @@ const hello = { type: "hello", protocolVersion: PROTOCOL_VERSION, token: TOKEN }
 afterEach(async () => {
   for (const each of clients.splice(0)) each.close();
   await server.close();
+  await services.close();
 });
 
 describe("rpc server", () => {
@@ -59,6 +64,25 @@ describe("rpc server", () => {
     expect(await socket.next()).toMatchObject({ type: "welcome", lastSeq: 0 });
     socket.send({ type: "request", id: 1, method: "daemon.health", params: {} });
     expect(await socket.next()).toMatchObject({ type: "response", id: 1, ok: true });
+  });
+
+  it("passes a refusal on in words the window can show", async () => {
+    await start();
+    const socket = await client();
+    socket.send(hello);
+    await socket.next();
+    socket.send({
+      type: "request",
+      id: 3,
+      method: "terminal.read",
+      params: { terminalId: "gone" },
+    });
+    expect(await socket.next()).toEqual({
+      type: "response",
+      id: 3,
+      ok: false,
+      error: { code: "not_found", message: "That terminal has closed." },
+    });
   });
 
   it("rejects bad params without calling the handler", async () => {

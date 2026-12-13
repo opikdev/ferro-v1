@@ -1,3 +1,4 @@
+import type { DaemonEvent } from "@ferro/protocol/events";
 import type { Health } from "@ferro/protocol/health";
 import { METHODS, type MethodName } from "@ferro/protocol/methods";
 import { PROTOCOL_VERSION } from "@ferro/protocol/version";
@@ -11,11 +12,17 @@ import {
 import type { DaemonConnection, DaemonFailure } from "../../shared/bridge.ts";
 import type { ConnectionSource, OpenSocket } from "../lib/daemon-client.ts";
 import { mockHealth } from "./fixtures.ts";
+import {
+  createMockWorld,
+  MockRefusal,
+  type MockHandlers,
+  type MockWorldOptions,
+} from "./mock-world.ts";
 
 const MOCK_URL = "mock://daemon/rpc";
 const MOCK_TOKEN = "mock-token";
 
-export interface MockDaemonOptions {
+export interface MockDaemonOptions extends MockWorldOptions {
   /** Round trip for every message, so loading states show as they would for real. */
   latencyMs?: number;
   /** How long the terminal probe "runs" after start. */
@@ -23,8 +30,6 @@ export interface MockDaemonOptions {
   /** Starts as a daemon that gave up, until Try again. */
   failure?: DaemonFailure | undefined;
 }
-
-type MockHandlers = { [M in MethodName]: (params: unknown) => unknown };
 
 /**
  * The daemon's wire protocol, served in the renderer: same hello, same validation, same
@@ -34,6 +39,7 @@ export function createMockDaemon({
   latencyMs = 40,
   terminalsReadyAfterMs = 800,
   failure,
+  ...world
 }: MockDaemonOptions = {}) {
   const startedAt = Date.now();
   const health = (): Health =>
@@ -41,9 +47,21 @@ export function createMockDaemon({
       uptimeMs: Date.now() - startedAt,
       terminals: Date.now() - startedAt < terminalsReadyAfterMs ? "checking" : "ready",
     });
-  const handlers: MockHandlers = { "daemon.health": health };
   const later = (run: () => void) => setTimeout(run, latencyMs);
   let seq = 0;
+  const sockets = new Set<(message: ServerMessage) => void>();
+  const emit = (event: DaemonEvent) => {
+    seq += 1;
+    const message: ServerMessage = { type: "event", seq, event };
+    sockets.forEach((send) => send(message));
+  };
+  const handlers: MockHandlers = { ...createMockWorld(world, emit), "daemon.health": health };
+  const call = async <M extends MethodName>(method: M, params: unknown) => {
+    const schema = METHODS[method];
+    const parsed = schema.params.safeParse(params);
+    if (!parsed.success) return { ok: false as const, message: parsed.error.message };
+    return { ok: true as const, result: schema.result.parse(await handlers[method](parsed.data)) };
+  };
 
   const ready: DaemonConnection = { status: "ready", url: MOCK_URL, token: MOCK_TOKEN };
   let connection: DaemonConnection = failure ? { status: "failed", reason: failure } : ready;
@@ -80,25 +98,34 @@ export function createMockDaemon({
         if (live) socketHandlers.onMessage(JSON.stringify(message));
       });
 
-    const answer = (request: Request) => {
-      const schema = METHODS[request.method];
-      const params = schema.params.safeParse(request.params);
-      if (!params.success) {
+    const answer = async (request: Request) => {
+      try {
+        const outcome = await call(request.method, request.params);
+        reply(
+          outcome.ok
+            ? { type: "response", id: request.id, ok: true, result: outcome.result }
+            : {
+                type: "response",
+                id: request.id,
+                ok: false,
+                error: { code: "invalid_params", message: outcome.message },
+              },
+        );
+      } catch (error) {
+        if (!(error instanceof MockRefusal)) throw error;
         reply({
           type: "response",
           id: request.id,
           ok: false,
-          error: { code: "invalid_params", message: params.error.message },
+          error: { code: error.code, message: error.message },
         });
-        return;
       }
-      const result = schema.result.parse(handlers[request.method](params.data));
-      reply({ type: "response", id: request.id, ok: true, result });
     };
 
     const close = () => {
       if (!live) return;
       live = false;
+      sockets.delete(reply);
       clearInterval(heartbeat);
       clearTimeout(probe);
       later(() => socketHandlers.onClose());
@@ -119,6 +146,7 @@ export function createMockDaemon({
             return close();
           }
           authed = true;
+          sockets.add(reply);
           heartbeat = setInterval(() => reply({ type: "heartbeat" }), HEARTBEAT_INTERVAL_MS);
           // Like the daemon: the probe's result arrives as an event after the welcome.
           const probeLeftMs = terminalsReadyAfterMs - (Date.now() - startedAt);
@@ -136,7 +164,7 @@ export function createMockDaemon({
             snapshotRequired: false,
           });
         }
-        if (message.type === "request") answer(message);
+        if (message.type === "request") void answer(message);
       },
       close,
     };

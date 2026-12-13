@@ -1,5 +1,5 @@
 import type { MethodName } from "@ferro/protocol/methods";
-import type { RpcError } from "@ferro/protocol/wire";
+import type { ErrorCode, RpcError } from "@ferro/protocol/wire";
 import { z } from "zod";
 
 type Outcome = { ok: true; result: unknown } | { ok: false; error: RpcError };
@@ -14,6 +14,16 @@ interface MethodSchema<P, R> {
   result: z.ZodType<R>;
 }
 
+/** A request the daemon declines, with words the window can show as they are. */
+export class Refused extends Error {
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
 /** Validates params before the handler runs and its result before it leaves the daemon. */
 export const route =
   <P, R>(schema: MethodSchema<P, R>, handler: (params: P) => R | Promise<R>): Route =>
@@ -23,7 +33,15 @@ export const route =
       const message = z.prettifyError(parsed.error);
       return { ok: false, error: { code: "invalid_params", message } };
     }
-    const result = schema.result.safeParse(await handler(parsed.data));
+    let value: R;
+    try {
+      value = await handler(parsed.data);
+    } catch (error) {
+      if (error instanceof Refused)
+        return { ok: false, error: { code: error.code, message: error.message } };
+      throw error;
+    }
+    const result = schema.result.safeParse(value);
     if (!result.success) {
       throw new Error(`invalid result: ${z.prettifyError(result.error)}`);
     }
