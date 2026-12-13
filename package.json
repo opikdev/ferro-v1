@@ -9,7 +9,8 @@
     "fmt": "vp fmt",
     "lint": "vp lint",
     "knip": "knip",
-    "dev": "pnpm --filter @ferro/desktop dev"
+    "dev": "pnpm --filter @ferro/desktop dev",
+    "dev:mock": "pnpm --filter @ferro/desktop dev:mock"
   },
   "devDependencies": {
     "@types/node": "catalog:",

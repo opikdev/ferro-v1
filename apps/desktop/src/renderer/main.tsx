@@ -5,15 +5,29 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/app.tsx";
 import { DaemonProvider } from "./app/daemon-context.tsx";
 import { bridge } from "./lib/bridge.ts";
-import { createDaemonClient } from "./lib/daemon-client.ts";
+import { createDaemonClient, type DaemonClient } from "./lib/daemon-client.ts";
 import { startTheme } from "./lib/theme.ts";
 import { trackFullScreen } from "./lib/window-chrome.ts";
 
+/** `pnpm dev:mock`: the renderer alone in a browser, served by an in-memory daemon. */
+const MOCK_MODE = "mock";
+
+async function connect(): Promise<DaemonClient> {
+  // A constant in builds, so production drops the mock entirely.
+  if (import.meta.env.MODE === MOCK_MODE) {
+    const { createMockDaemon } = await import("./mock/mock-daemon.ts");
+    const mock = createMockDaemon();
+    document.title = "Ferro (mock)";
+    return createDaemonClient(mock.source, mock.open);
+  }
+  const ferro = bridge();
+  if (!ferro) throw new Error("Ferro's preload bridge is missing");
+  trackFullScreen(ferro.window);
+  return createDaemonClient(ferro.daemon);
+}
+
 startTheme();
-const ferro = bridge();
-if (!ferro) throw new Error("Ferro's preload bridge is missing");
-trackFullScreen(ferro.window);
-const client = createDaemonClient(ferro.daemon);
+const client = await connect();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root is missing from index.html");

@@ -8,7 +8,8 @@
   "scripts": {
     "build": "vp build && vp pack",
     "dev": "node scripts/dev.ts",
-    "test": "vp test run"
+    "test": "vp test run",
+    "dev:mock": "vp dev --mode mock --port 5734 --strictPort --open"
   },
   "dependencies": {
     "node-pty": "catalog:"
