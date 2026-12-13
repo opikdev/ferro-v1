@@ -17,9 +17,17 @@ async function connect(): Promise<DaemonClient> {
   // A constant in builds, so production drops the mock entirely.
   if (import.meta.env.MODE === MOCK_MODE) {
     const { createMockDaemon } = await import("./mock/mock-daemon.ts");
+    const { mockSuggestion } = await import("./mock/fixtures.ts");
     // `?daemon=locked` opens the mock as a daemon that gave up, to review that screen.
     const failure = DaemonFailure.safeParse(new URLSearchParams(location.search).get("daemon"));
-    const mock = createMockDaemon({ failure: failure.success ? failure.data : undefined });
+    const mock = createMockDaemon({
+      failure: failure.success ? failure.data : undefined,
+      suggestions: [
+        mockSuggestion("ferro", 14),
+        mockSuggestion("website", 5),
+        mockSuggestion("notes", 1),
+      ],
+    });
     document.title = "Ferro (mock)";
     return createDaemonClient(mock.source, mock.open);
   }

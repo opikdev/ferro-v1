@@ -83,7 +83,7 @@ export default defineConfig({
       deps: {
         alwaysBundle: (id) => !isBuiltin(id) && !isNative(id),
         neverBundle: isNative,
-        onlyBundle: ["zod", "ws"],
+        onlyBundle: ["zod", "ws", "yaml", "smol-toml"],
       },
     },
   ],
