@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import babel from "@rolldown/plugin-babel";
+import tailwindcss from "@tailwindcss/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
@@ -22,7 +23,7 @@ const bundled = {
 
 export default defineConfig({
   root: "src/renderer",
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("src/renderer", import.meta.url)) } },
   server: { port: 5733, strictPort: true },
   build: { outDir: "../../dist/renderer", emptyOutDir: true },

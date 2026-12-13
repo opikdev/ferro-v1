@@ -1,0 +1,129 @@
+/*
+ * Ferro's palette. Dark is v0's graphite ground: lime for progress, amber for needs-you,
+ * violet for merged. Light is derived from it and is provisional until the Phase 1 sign-off.
+ */
+:root {
+  color-scheme: light;
+
+  --background: #fbfbf9;
+  --foreground: #1a1a18;
+  --card: #ffffff;
+  --card-foreground: #1a1a18;
+  --popover: #ffffff;
+  --popover-foreground: #1a1a18;
+  --primary: #c3ee70;
+  --primary-hover: #b5e35c;
+  --primary-foreground: #11160b;
+  --secondary: #f1f1ee;
+  --secondary-foreground: #1a1a18;
+  --muted: #f1f1ee;
+  /* 5:1 on card, so text that informs stays readable. */
+  --muted-foreground: #6b6c66;
+  --accent: #f1f1ee;
+  --accent-foreground: #1a1a18;
+  --destructive: #c9463a;
+  --border: #e4e4e0;
+  --input: #e4e4e0;
+  --ring: #8a8b85;
+
+  --raised: #ffffff;
+  --hover: #f1f1ee;
+  --selected: #e9e9e5;
+  --subtle-foreground: #55564f;
+  --faint: #9a9b95;
+  /* Text-safe on light ground; the lime itself only fills. */
+  --progress: #4f8a12;
+  --attention: #a86a0c;
+  --merged: #6f4fd6;
+  --info: #2a74b4;
+  --review: #b33f84;
+  --stopped: #b9581f;
+
+  --progress-tint: rgb(79 138 18 / 0.1);
+  --attention-tint: rgb(168 106 12 / 0.1);
+  --destructive-tint: rgb(201 70 58 / 0.09);
+  --destructive-tint-strong: rgb(201 70 58 / 0.18);
+  --merged-tint: rgb(111 79 214 / 0.1);
+  --info-tint: rgb(42 116 180 / 0.1);
+  --review-tint: rgb(179 63 132 / 0.1);
+  --stopped-tint: rgb(185 88 31 / 0.1);
+  --scrim: rgb(0 0 0 / 0.25);
+
+  --sidebar: #f5f5f2;
+  --sidebar-foreground: #1a1a18;
+  --sidebar-primary: #c3ee70;
+  --sidebar-primary-foreground: #11160b;
+  --sidebar-accent: #e9e9e5;
+  --sidebar-accent-foreground: #1a1a18;
+  --sidebar-border: #e4e4e0;
+  --sidebar-ring: #8a8b85;
+
+  --shadow-color: rgb(0 0 0 / 0.12);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #0c0c0b;
+  --foreground: #ededea;
+  --card: #151514;
+  --card-foreground: #ededea;
+  --popover: #1b1b1a;
+  --popover-foreground: #ededea;
+  --primary: #c3ee70;
+  --primary-hover: #d2f68e;
+  --primary-foreground: #11160b;
+  --secondary: #222221;
+  --secondary-foreground: #ededea;
+  --muted: #222221;
+  /* Lighter than the prototype's ink3, so text that informs reads at 4.5:1 on card and hover. */
+  --muted-foreground: #8a8b85;
+  --accent: #222221;
+  --accent-foreground: #ededea;
+  --destructive: #ef8d84;
+  --border: #262624;
+  --input: #262624;
+  --ring: #a2a39d;
+
+  --raised: #1b1b1a;
+  --hover: #222221;
+  --selected: #2a2a28;
+  --subtle-foreground: #a2a39d;
+  --faint: #6c6d68;
+  --progress: #c3ee70;
+  --attention: #ecb45f;
+  --merged: #b49cf8;
+  --info: #8cc4ee;
+  --review: #ec9ccc;
+  --stopped: #f0a070;
+
+  --progress-tint: rgb(195 238 112 / 0.09);
+  --attention-tint: rgb(236 180 95 / 0.1);
+  --destructive-tint: rgb(239 141 132 / 0.09);
+  --destructive-tint-strong: rgb(239 141 132 / 0.18);
+  --merged-tint: rgb(180 156 248 / 0.1);
+  --info-tint: rgb(140 196 238 / 0.1);
+  --review-tint: rgb(236 156 204 / 0.1);
+  --stopped-tint: rgb(240 160 112 / 0.1);
+  --scrim: rgb(0 0 0 / 0.45);
+
+  --sidebar: #0f0f0e;
+  --sidebar-foreground: #ededea;
+  --sidebar-primary: #c3ee70;
+  --sidebar-primary-foreground: #11160b;
+  --sidebar-accent: #222221;
+  --sidebar-accent-foreground: #ededea;
+  --sidebar-border: #262624;
+  --sidebar-ring: #a2a39d;
+
+  --shadow-color: rgb(0 0 0 / 0.45);
+}
+
+:root {
+  /* The traffic lights' share of the title bar; full screen hides them. */
+  --lights-width: 74px;
+}
+
+:root[data-full-screen] {
+  --lights-width: 0px;
+}

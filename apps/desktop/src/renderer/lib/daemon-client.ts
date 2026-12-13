@@ -154,6 +154,10 @@ export function createDaemonClient(
         break;
       case "event":
         if (resume) resume.afterSeq = message.seq;
+        // Health belongs to the connection, so the status carries the latest.
+        if (message.event.type === "daemon.health" && status.state === "connected") {
+          setStatus({ state: "connected", health: message.event.health });
+        }
         daemonEvents.emit({ seq: message.seq, event: message.event });
         break;
       case "response": {

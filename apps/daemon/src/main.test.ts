@@ -58,9 +58,27 @@ describe("daemon process", () => {
     });
 
     daemon.send({ type: "shutdown" });
-    expect(await socket.next()).toMatchObject({ event: { type: "daemon.stopping" } });
+    expect(await socket.nextEvent("daemon.stopping")).toEqual({
+      type: "daemon.stopping",
+      reason: "shutdown",
+    });
     expect((await socket.closed).code).toBe(1001);
     expect(await once(daemon, "exit")).toEqual([0, null]);
+  });
+
+  it("announces when the terminal probe has run", async () => {
+    const { port } = await startDaemon();
+    const socket = await connect(port);
+    socket.send({ type: "hello", protocolVersion: PROTOCOL_VERSION, token: TOKEN });
+    const welcome = await socket.next();
+    // The probe usually outlasts the connect; when it doesn't, the welcome already has the result.
+    const health =
+      welcome.type === "welcome" && welcome.health.terminals !== "checking"
+        ? welcome.health
+        : (await socket.nextEvent("daemon.health")).health;
+    expect(health.terminals).toBe("ready");
+    socket.close();
+    await socket.closed;
   });
 
   it("keeps a private state folder with a lock and a json log", async () => {
