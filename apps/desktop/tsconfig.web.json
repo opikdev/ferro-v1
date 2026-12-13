@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite-plus/client"],
+    "paths": { "@/*": ["./src/renderer/*"] }
+  },
+  "include": ["src/renderer", "src/shared"]
+}

@@ -1,0 +1,21 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
+import { App } from "./app/app.tsx";
+import { DaemonProvider } from "./app/daemon-context.tsx";
+import { bridge } from "./lib/bridge.ts";
+import { createDaemonClient } from "./lib/daemon-client.ts";
+
+const ferro = bridge();
+if (!ferro) throw new Error("Ferro's preload bridge is missing");
+const client = createDaemonClient(ferro.daemon);
+
+const root = document.getElementById("root");
+if (!root) throw new Error("#root is missing from index.html");
+createRoot(root).render(
+  <StrictMode>
+    <DaemonProvider client={client}>
+      <App />
+    </DaemonProvider>
+  </StrictMode>,
+);

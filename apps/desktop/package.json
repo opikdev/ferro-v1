@@ -14,10 +14,18 @@
     "node-pty": "catalog:"
   },
   "devDependencies": {
+    "@babel/core": "catalog:",
     "@ferro/daemon": "workspace:*",
     "@ferro/protocol": "workspace:*",
+    "@rolldown/plugin-babel": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "babel-plugin-react-compiler": "catalog:",
     "electron": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "vite-plus": "catalog:",
     "zod": "catalog:"
   }

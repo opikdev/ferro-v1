@@ -1,3 +1,7 @@
+import { fileURLToPath } from "node:url";
+
+import babel from "@rolldown/plugin-babel";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
 const OUT = "dist-electron";
@@ -18,8 +22,15 @@ const bundled = {
 
 export default defineConfig({
   root: "src/renderer",
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  resolve: { alias: { "@": fileURLToPath(new URL("src/renderer", import.meta.url)) } },
   server: { port: 5733, strictPort: true },
   build: { outDir: "../../dist/renderer", emptyOutDir: true },
+  test: {
+    // The renderer is Vite's root; tests live across main, preload and renderer.
+    root: fileURLToPath(new URL(".", import.meta.url)),
+    include: ["src/**/*.test.ts"],
+  },
   pack: [
     {
       ...bundled,

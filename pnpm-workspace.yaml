@@ -11,6 +11,14 @@ allowBuilds:
   node-pty: true
 
 catalog:
+  "@babel/core": 7.29.17
+  "@rolldown/plugin-babel": 0.3.2
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0
+  "@vitejs/plugin-react": 6.3.1
+  babel-plugin-react-compiler: 1.0.0
+  react: 19.3.1
+  react-dom: 19.3.1
   "@types/node": 24.19.5
   "@types/ws": 8.18.2
   electron: 45.7.0

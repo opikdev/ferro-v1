@@ -1,7 +1,7 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "files": [],
+  "references": [{ "path": "./tsconfig.web.json" }, { "path": "./tsconfig.node.json" }],
   "compilerOptions": {
-    "types": ["node"]
-  },
-  "include": ["src/main", "src/preload", "scripts", "vite.config.ts"]
+    "paths": { "@/*": ["./src/renderer/*"] }
+  }
 }
