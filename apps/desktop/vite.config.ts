@@ -59,6 +59,8 @@ export default defineConfig({
       deps: {
         alwaysBundle: (id) => !isBuiltin(id) && !isElectron(id),
         neverBundle: isElectron,
+        // The build fails if anything else from node_modules ends up in the bundle.
+        onlyBundle: ["zod"],
       },
     },
     {
@@ -70,6 +72,7 @@ export default defineConfig({
       deps: {
         alwaysBundle: (id) => !isBuiltin(id) && !isElectron(id),
         neverBundle: isElectron,
+        onlyBundle: [],
       },
     },
     {
@@ -80,6 +83,7 @@ export default defineConfig({
       deps: {
         alwaysBundle: (id) => !isBuiltin(id) && !isNative(id),
         neverBundle: isNative,
+        onlyBundle: ["zod", "ws"],
       },
     },
   ],
