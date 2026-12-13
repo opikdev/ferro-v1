@@ -8,7 +8,7 @@ import {
   type ServerMessage,
 } from "@ferro/protocol/wire";
 
-import type { DaemonConnection } from "../../shared/bridge.ts";
+import type { DaemonConnection, DaemonFailure } from "../../shared/bridge.ts";
 import type { ConnectionSource, OpenSocket } from "../lib/daemon-client.ts";
 import { mockHealth } from "./fixtures.ts";
 
@@ -20,6 +20,8 @@ export interface MockDaemonOptions {
   latencyMs?: number;
   /** How long the terminal probe "runs" after start. */
   terminalsReadyAfterMs?: number;
+  /** Starts as a daemon that gave up, until Try again. */
+  failure?: DaemonFailure | undefined;
 }
 
 type MockHandlers = { [M in MethodName]: (params: unknown) => unknown };
@@ -31,6 +33,7 @@ type MockHandlers = { [M in MethodName]: (params: unknown) => unknown };
 export function createMockDaemon({
   latencyMs = 40,
   terminalsReadyAfterMs = 800,
+  failure,
 }: MockDaemonOptions = {}) {
   const startedAt = Date.now();
   const health = (): Health =>
@@ -42,10 +45,29 @@ export function createMockDaemon({
   const later = (run: () => void) => setTimeout(run, latencyMs);
   let seq = 0;
 
+  const ready: DaemonConnection = { status: "ready", url: MOCK_URL, token: MOCK_TOKEN };
+  let connection: DaemonConnection = failure ? { status: "failed", reason: failure } : ready;
+  const connectionListeners = new Set<(next: DaemonConnection) => void>();
+  const setConnection = (next: DaemonConnection) => {
+    connection = next;
+    connectionListeners.forEach((listener) => listener(next));
+  };
+
   const source: ConnectionSource = {
-    connection: () =>
-      Promise.resolve<DaemonConnection>({ status: "ready", url: MOCK_URL, token: MOCK_TOKEN }),
-    onConnectionChange: () => () => {},
+    connection: () => Promise.resolve(connection),
+    onConnectionChange: (listener) => {
+      connectionListeners.add(listener);
+      return () => {
+        connectionListeners.delete(listener);
+      };
+    },
+    restart: () => {
+      if (connection.status === "failed") {
+        setConnection({ status: "starting" });
+        later(() => setConnection(ready));
+      }
+      return Promise.resolve();
+    },
   };
 
   const open: OpenSocket = (_url, socketHandlers) => {

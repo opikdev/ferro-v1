@@ -10,7 +10,7 @@ import {
 import { PROTOCOL_VERSION } from "@ferro/protocol/version";
 import { HEARTBEAT_INTERVAL_MS, ServerMessage, type Welcome } from "@ferro/protocol/wire";
 
-import type { DaemonConnection } from "../../shared/bridge.ts";
+import type { DaemonConnection, DaemonFailure } from "../../shared/bridge.ts";
 
 /** Missing three heartbeats in a row means the socket is dead even if it looks open. */
 const STALL_AFTER_MS = HEARTBEAT_INTERVAL_MS * 3;
@@ -22,7 +22,7 @@ export type ClientStatus =
   | { state: "connecting" }
   | { state: "connected"; health: Health }
   | { state: "reconnecting"; attempt: number }
-  | { state: "unavailable"; reason: string };
+  | { state: "unavailable"; reason: DaemonFailure };
 
 /** What the client needs from a WebSocket, so the mock backend can stand in for one. */
 interface SocketLike {
@@ -41,11 +41,14 @@ export type OpenSocket = (url: string, handlers: SocketHandlers) => SocketLike;
 export interface ConnectionSource {
   connection(): Promise<DaemonConnection>;
   onConnectionChange(listener: (connection: DaemonConnection) => void): () => void;
+  restart(): Promise<void>;
 }
 
 export interface DaemonClient {
   readonly status: ClientStatus;
   request<M extends MethodName>(method: M, params: MethodParams<M>): Promise<MethodResult<M>>;
+  /** Asks for a fresh daemon after it gave up. */
+  restart(): Promise<void>;
   onStatus(listener: (status: ClientStatus) => void): () => void;
   onEvent(listener: (event: SequencedEvent) => void): () => void;
   /** Fired when the daemon could not replay what was missed: refetch everything. */
@@ -267,6 +270,7 @@ export function createDaemonClient(
         current.send(JSON.stringify({ type: "request", id, method, params }));
       });
     },
+    restart: () => source.restart(),
     onStatus: statusEvents.on,
     onEvent: daemonEvents.on,
     onResync: (listener) => resyncEvents.on(() => listener()),

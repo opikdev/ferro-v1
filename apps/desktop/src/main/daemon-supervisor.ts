@@ -66,6 +66,18 @@ export class DaemonSupervisor extends EventEmitter<{ change: [DaemonConnection] 
     await this.#stopChild();
   }
 
+  /** The user's Try again after a failure: a fresh run with a fresh attempt count. */
+  async restart() {
+    if (this.#connection.status !== "failed") return;
+    this.#options.log.info("daemon restart requested");
+    // Leaving "failed" first turns a second click into a no-op.
+    this.#set({ status: "starting" });
+    await this.#stopChild();
+    this.#stopping = false;
+    this.#attempt = 0;
+    this.#spawn();
+  }
+
   #set(connection: DaemonConnection) {
     this.#connection = connection;
     this.emit("change", connection);
@@ -100,7 +112,7 @@ export class DaemonSupervisor extends EventEmitter<{ change: [DaemonConnection] 
         log.error("daemon failed", { reason: message.data.reason, detail: message.data.message });
         if (message.data.reason === "locked") {
           this.#stopping = true;
-          this.#set({ status: "failed", reason: "Another Ferro is using this data folder." });
+          this.#set({ status: "failed", reason: "locked" });
         }
       }
     });
@@ -126,7 +138,7 @@ export class DaemonSupervisor extends EventEmitter<{ change: [DaemonConnection] 
     if (Date.now() - this.#startedAt > HEALTHY_AFTER_MS) this.#attempt = 0;
     this.#attempt += 1;
     if (this.#attempt > MAX_ATTEMPTS) {
-      this.#set({ status: "failed", reason: "The daemon keeps stopping." });
+      this.#set({ status: "failed", reason: "keeps_stopping" });
       return;
     }
     const delay = Math.min(FIRST_BACKOFF_MS * 2 ** (this.#attempt - 1), MAX_BACKOFF_MS);

@@ -2,6 +2,7 @@ import "./styles/globals.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { DaemonFailure } from "../shared/bridge.ts";
 import { App } from "./app/app.tsx";
 import { DaemonProvider } from "./app/daemon-context.tsx";
 import { bridge } from "./lib/bridge.ts";
@@ -16,7 +17,9 @@ async function connect(): Promise<DaemonClient> {
   // A constant in builds, so production drops the mock entirely.
   if (import.meta.env.MODE === MOCK_MODE) {
     const { createMockDaemon } = await import("./mock/mock-daemon.ts");
-    const mock = createMockDaemon();
+    // `?daemon=locked` opens the mock as a daemon that gave up, to review that screen.
+    const failure = DaemonFailure.safeParse(new URLSearchParams(location.search).get("daemon"));
+    const mock = createMockDaemon({ failure: failure.success ? failure.data : undefined });
     document.title = "Ferro (mock)";
     return createDaemonClient(mock.source, mock.open);
   }

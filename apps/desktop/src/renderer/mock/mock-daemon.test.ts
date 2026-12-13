@@ -33,4 +33,17 @@ describe("mock daemon", () => {
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     expect(client.status.state).toBe("connected");
   });
+
+  it("starts as a daemon that gave up and connects after Try again", async () => {
+    vi.useFakeTimers();
+    const mock = createMockDaemon({ latencyMs: 10, failure: "locked" });
+    client = createDaemonClient(mock.source, mock.open);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.status).toEqual({ state: "unavailable", reason: "locked" });
+
+    await client.restart();
+    expect(client.status.state).toBe("connecting");
+    await vi.advanceTimersByTimeAsync(100);
+    expect(client.status.state).toBe("connected");
+  });
 });

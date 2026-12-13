@@ -43,6 +43,7 @@ function start(initial: DaemonConnection = READY) {
         changeListener = listener;
         return () => {};
       },
+      restart: () => Promise.resolve(),
     },
     (url, handlers) => {
       const socket: FakeSocket = {
@@ -173,12 +174,9 @@ describe("daemon client", () => {
   });
 
   it("shows why the daemon is unavailable", async () => {
-    start({ status: "failed", reason: "Another Ferro is using this data folder." });
+    start({ status: "failed", reason: "locked" });
     await vi.advanceTimersByTimeAsync(0);
-    expect(client.status).toEqual({
-      state: "unavailable",
-      reason: "Another Ferro is using this data folder.",
-    });
+    expect(client.status).toEqual({ state: "unavailable", reason: "locked" });
     await expect(client.request("daemon.health", {})).rejects.toBeInstanceOf(
       DaemonUnavailableError,
     );

@@ -91,7 +91,7 @@ function run() {
       serveRenderer(join(import.meta.dirname, "..", "dist", "renderer"));
     }
     installMenu();
-    registerIpc(supervisor, origin, log);
+    registerIpc({ supervisor, appOrigin: origin, home, log });
     supervisor.start();
     openWindow();
     log.info("ready", { home, version: app.getVersion(), packaged: app.isPackaged });

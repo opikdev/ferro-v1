@@ -56,6 +56,8 @@
   --duration-base: 150ms;
   --duration-layout: 200ms;
   --duration-enter: 250ms;
+  /* Waits that usually end sooner show nothing: a spinner flashing for 100ms reads as a glitch. */
+  --delay-reveal: 400ms;
 }
 
 @theme inline {
@@ -114,6 +116,17 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+/* For status that only matters if it lasts: starting, reconnecting. */
+@utility reveal-late {
+  animation: reveal var(--duration-enter) var(--ease-out-quint) var(--delay-reveal) both;
 }
 
 @layer base {

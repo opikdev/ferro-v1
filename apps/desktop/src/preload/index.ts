@@ -23,6 +23,10 @@ const bridge: FerroBridge = {
   daemon: {
     connection: () => invoke(Channel.daemonConnection),
     onConnectionChange: (listener) => subscribe(Channel.daemonConnectionChanged, listener),
+    restart: () => invoke(Channel.daemonRestart),
+  },
+  app: {
+    showLogs: () => invoke(Channel.appShowLogs),
   },
   window: {
     isFullScreen: () => invoke(Channel.windowFullScreen),
